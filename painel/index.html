@@ -156,7 +156,7 @@ function conferirArrecadado(){
 }
 
 // convite para o dia da entrega (o link leva direto ao formulário de cadastro)
-const msgConvite=n=>`Oi${n?', '+primeiro(n):''}, tudo bem?\n\nNo dia 12/12, nós vamos fazer uma ação social de entrega de brinquedos e cestas básicas na Cidade Estrutural. Se você topar participar, me avisa e faz o seu preenchimento, seu cadastro, aqui nesse link, pra gente organizar os voluntários e as equipes:\n${SITE}#form\n\nAh, e também ainda dá tempo de doar e fazer doações em dinheiro. É só clicar nesse outro link:\n${SITE}doar/`;
+const msgConvite=n=>`Fala${n?', '+primeiro(n):''}. Tudo bem?\n\nNo dia 12/12, nós vamos fazer uma ação social de entrega de brinquedos e cestas básicas na Cidade Estrutural.\n\nSe você topar participar, me avisa e faz o seu cadastro no link, pra gente organizar os voluntários e as equipes:\n${SITE}#form\n\nAh, e também ainda dá tempo de fazer doações em dinheiro. É só clicar nesse outro link:\n${SITE}doar/`;
 
 // ---------- link da visita (o que o voluntário abre) ----------
 const famLink=(f,d)=>({id:f.id,nome:f.nome||'',resp:f.resp||'',indicacao:f.indicacao||'',zap:digitos(f.zap),end:f.end||'',mapa:f.mapa||'',pessoas:+f.pessoas||0,criancas:f.criancas||'',kids:kidsDe(f),pedidos:f.pedidos||'',foto:f.foto||'',chegada:horaNo(f,d),confirmada:f.agenda?.data===d&&f.agenda.estado==='confirmada'});
