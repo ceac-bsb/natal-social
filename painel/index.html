@@ -32,6 +32,9 @@ const SITE='https://ceac-bsb.github.io/natal-social/';
 const SABADOS=['2026-11-07','2026-11-14','2026-11-21','2026-11-28','2026-12-05'];
 const ENTREGA='2026-12-12';
 const TIPO={reconhecimento:'Reconhecimento',entrega:'Entrega de Natal'};
+// dia da entrega: saída do Clube 700 e encontro final na Paróquia (Estrutural)
+const CLUBE={nome:'Clube 700',mapa:'https://share.google/g8YKzMt48w5Ki4B15'};
+const PAROQUIA={nome:'Paróquia Nossa Senhora do Encontro com Deus, Cidade Estrutural',mapa:'https://share.google/3awZc2GCGWh4nwjNp'};
 const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
@@ -89,6 +92,9 @@ const famsDo=g=>(g.familias||[]).map(fam).filter(Boolean).sort((a,b)=>horaNo(a,g
 const gruposDo=d=>S.visitas.filter(g=>g.data===d).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));
 const grupoDaFam=(f,d)=>S.visitas.find(g=>g.data===d&&(g.familias||[]).includes(f.id));
 const famsDia=d=>S.familias.filter(f=>f.agenda?.data===d||grupoDaFam(f,d)).sort((a,b)=>horaNo(a,d).localeCompare(horaNo(b,d))||(a.nome||'').localeCompare(b.nome||''));
+// saída: com local próprio (Clube 700) o encontro vira "encontro final"; grupos antigos seguem como eram
+const saidaTxt=g=>`${g.saida} · ${g.saidaLocal||g.encontro}`;
+const finalTxt=g=>g.saidaLocal&&g.encontro?`\nEncontro final: ${g.encontro}`:'';
 const roteiroTxt=g=>famsDo(g).map((f,i)=>`${i+1}. ${hora(horaNo(f,g.data))||'horário a combinar'} · ${f.nome}${f.end?` · ${f.end}`:''}`).join('\n');
 const fachada=f=>f?.foto?`<img src="${f.foto}" alt="Fachada da casa da ${esc(f.nome)}">`:casaSvg;
 
@@ -139,7 +145,7 @@ const famLink=(f,d)=>({nome:f.nome||'',resp:f.resp||'',indicacao:f.indicacao||''
 // link da equipe (sem telefones) e link do líder (com os botões de mensagem)
 function linkDoc(g,lider){
   const l=pessoa(g.lider)||{},eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',retorno:g.retorno||'',encontro:g.encontro||'',encontroMapa:g.encontroMapa||'',
+  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||'',saidaMapa:g.saidaMapa||'',retorno:g.retorno||'',encontro:g.encontro||'',encontroMapa:g.encontroMapa||'',
     responsavel:{nome:l.nome||'',zap:digitos(l.zap)},
     equipe:eq.map(p=>({nome:p.nome||'',transporte:p.transporte||'',vagas:p.vagas||0,...(lider?{zap:digitos(p.zap)}:{})})),
     familias:famsDo(g).map(f=>famLink(f,g.data)),
@@ -150,11 +156,11 @@ const urlVisita=g=>`${SITE}visita/#${g.token}`,urlLider=g=>`${SITE}visita/#${g.t
 const diaTxt=d=>{const n=(new Date(d+'T12:00')-new Date(hoje()+'T12:00'))/864e5;return n===0?`hoje (sábado, ${dia(d)})`:n===1?`amanhã (sábado, ${dia(d)})`:`no sábado, ${dia(d)}`};
 function msgLider(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nSaída: ${g.saida} · ${g.encontro}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
+  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
 }
 function textoGrupo(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `🎄 ${g.nome} · ${TIPO[tipo(g)]} · Natal Social · sábado ${dia(g.data)}\nSaída: ${g.saida} · ${g.encontro}\nRetorno previsto: ${g.retorno}\nLíder: ${pessoa(g.lider)?.nome||'—'}\nVão: ${eq.map(p=>p.nome).join(', ')||'—'}\n\nFamílias:\n${roteiroTxt(g)}\n\nMapa, fotos das casas e contatos:\n${urlVisita(g)}`;
+  return `🎄 ${g.nome} · ${TIPO[tipo(g)]} · Natal Social · sábado ${dia(g.data)}\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nLíder: ${pessoa(g.lider)?.nome||'—'}\nVão: ${eq.map(p=>p.nome).join(', ')||'—'}\n\nFamílias:\n${roteiroTxt(g)}\n\nMapa, fotos das casas e contatos:\n${urlVisita(g)}`;
 }
 
 // ---------- telas ----------
@@ -162,7 +168,7 @@ function render(){
   if(!S.user||editando)return;
   const arr=+S.campanha.arrecadado||0,meta=+S.campanha.meta||0,pct=meta?Math.min(100,Math.round(arr/meta*100)):0;
   const pend=S.voluntarios.filter(p=>!p.aprovado).length,semRel=S.visitas.filter(g=>g.data<=hoje()).reduce((n,g)=>n+(g.familias||[]).filter(id=>fam(id)&&!g.relatorios?.[id]).length,0);
-  const abas=[['resumo','Resumo'],['visitas','Sábados',semRel],['familias','Famílias'],['voluntarios','Voluntários',pend],['doacoes','Doações']];
+  const abas=[['resumo','Resumo'],['visitas','Sábados',semRel],['familias','Famílias'],['voluntarios','Voluntários',pend],['doacoes','Doações'],['estatisticas','Estatísticas']];
   if(S.admin)abas.push(['acessos','Acessos']);
   let h=`<nav class="abas" aria-label="Seções">${abas.map(([k,n,c])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${n}${c?`<span>${c}</span>`:''}</button>`).join('')}</nav>`;
   if(aba==='resumo'){
@@ -187,15 +193,36 @@ function render(){
      <div class="grade">${[...S.familias].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(cardFamilia).join('')||'<p class="vazio">Nenhuma família cadastrada ainda.</p>'}</div>`;
   }
   if(aba==='voluntarios'){
-    const marcou=(p,d)=>(p.sabados||[]).includes(d),datasVol=[...SABADOS,ENTREGA].filter(d=>d>=hoje()||d===filtroVol||S.voluntarios.some(p=>marcou(p,d)));
+    const marcou=(p,d)=>(p.sabados||[]).includes(d),datasVol=[...SABADOS,ENTREGA].filter(d=>d>=hoje());
     if(filtroVol&&!datasVol.includes(filtroVol))filtroVol='';
     const vs=[...S.voluntarios].filter(p=>!filtroVol||marcou(p,filtroVol)).sort((a,b)=>(a.aprovado-b.aprovado)||(a.nome||'').localeCompare(b.nome||''));
     const fbtn=(d,n,c)=>`<button type="button" class="chip ${filtroVol===d?'c-ok':'c-neutro'}" data-filtro-vol="${d}" aria-pressed="${filtroVol===d}" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:6px 11px${filtroVol===d?';outline:2px solid var(--verde)':''}">${n} · ${c}</button>`;
     h+=`<h2>Voluntários <button class="btn" data-acao="novo-vol">+ Cadastrar</button></h2><p class="sub" style="margin-top:-6px">Quem se cadastra pela página do QR aparece aqui. Aprove para poder colocar num grupo de visita.</p><div id="form-vol"></div>
      <div class="pessoas" role="group" aria-label="Filtrar por sábado" style="margin:0 0 12px">${fbtn('','Todos',S.voluntarios.length)}${datasVol.map(d=>fbtn(d,dia(d)+(d===ENTREGA?' entrega':''),S.voluntarios.filter(p=>marcou(p,d)).length)).join('')}</div>
      ${filtroVol?`<p class="sub" style="margin:-4px 0 10px">${vs.length} ${vs.length===1?'voluntário marcou':'voluntários marcaram'} ${dia(filtroVol)} (${(n=>n+(n===1?' aprovado':' aprovados'))(vs.filter(p=>p.aprovado).length)}, ${vs.filter(p=>p.transporte==='carro').reduce((n,p)=>n+(+p.vagas||0),0)} vagas de carro).</p>`:''}
-     <div class="card">${vs.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b><div class="sub">${fone(p.whatsapp)}${p.email?' · '+esc(p.email):''}</div><div class="pessoas">${(p.sabados||[]).map(s=>`<span class="chip ${s===filtroVol?'c-ok':'c-neutro'}">${dia(s)}</span>`).join('')}${transp(p)}</div></div>
+     <div class="card">${vs.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b><div class="sub">${fone(p.whatsapp)}${p.email?' · '+esc(p.email):''}</div><div class="pessoas">${(p.sabados||[]).filter(s=>s>=hoje()).map(s=>`<span class="chip ${s===filtroVol?'c-ok':'c-neutro'}">${dia(s)}</span>`).join('')}${transp(p)}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${p.aprovado?'<span class="chip c-ok">aprovado</span>':`<button class="btn peq pri" data-aprovar="${p.id}">Aprovar</button>`}<a class="mini-link" href="${zap(p.whatsapp,'Oi, '+primeiro(p.nome)+'! Aqui é da coordenação do Natal Social do CEAC.')}" target="_blank" rel="noopener">WhatsApp</a><button class="mini-link" data-sab-vol="${p.id}">Sábados</button><button class="mini-link perigo" data-del-vol="${p.id}">Remover</button></div></div><div id="sv-${p.id}"></div>`).join('')||`<p class="vazio">${filtroVol?'Ninguém marcou este sábado.':'Ninguém se cadastrou ainda.'}</p>`}</div>`;
+  }
+  if(aba==='estatisticas'){
+    const visitadas=S.familias.filter(f=>f.status&&f.status!=='visitar').length,entregues=S.familias.filter(f=>f.status==='entregue').length;
+    const gasto=S.doacoes.reduce((a,d)=>a+(d.tipo==='saida'?+d.valor||0:0),0),vf=+S.campanha.valorFamilia||0;
+    const porVisitada=visitadas?arr/visitadas:0,porCadastrada=S.familias.length?arr/S.familias.length:0,naMeta=+S.campanha.familias||0;
+    const falta=naMeta?Math.max(0,naMeta-visitadas):0,precisa=vf*falta,saldoPorVisitada=visitadas?(arr-gasto)/visitadas:0;
+    const nVisitas=S.visitas.filter(g=>g.data<=hoje()).reduce((n,g)=>n+Object.values(g.relatorios||{}).filter(r=>r.status==='feita'||r.status==='entregue').length,0);
+    h+=`<h2>Estatísticas</h2><div class="kpis">
+      <div class="card kpi"><small>Famílias visitadas</small><b>${visitadas}</b><em>de ${S.familias.length} cadastradas · meta ${naMeta}</em></div>
+      <div class="card kpi"><small>Arrecadado</small><b>${brl(arr)}</b><em>${pct}% de ${brl(meta)}</em></div>
+      <div class="card kpi"><small>Por família visitada</small><b>${visitadas?brl(porVisitada):'—'}</b><em>arrecadado ÷ visitadas${vf?` · alvo ${brl(vf)}`:''}</em></div>
+      <div class="card kpi"><small>Por família cadastrada</small><b>${S.familias.length?brl(porCadastrada):'—'}</b><em>arrecadado ÷ cadastradas</em></div></div>
+     <h2>Como o dinheiro se divide</h2><div class="card">
+      <div class="linha"><div class="min"><b>Famílias visitadas</b><div class="sub">${entregues} já entregues</div></div><b>${visitadas}</b></div>
+      <div class="linha"><div class="min"><b>Arrecadado ÷ visitadas</b><div class="sub">quanto há para cada família que já conhecemos</div></div><b>${visitadas?brl(porVisitada):'—'}</b></div>
+      <div class="linha"><div class="min"><b>Gasto até agora</b><div class="sub">cestas e brinquedos lançados</div></div><b>${brl(gasto)}</b></div>
+      <div class="linha"><div class="min"><b>Saldo ÷ visitadas</b><div class="sub">o que sobra por família depois do que já foi gasto</div></div><b>${visitadas?brl(saldoPorVisitada):'—'}</b></div>
+      ${vf?`<div class="linha"><div class="min"><b>Valor alvo por família</b><div class="sub">cesta + presente</div></div><b>${brl(vf)}</b></div>
+      <div class="linha"><div class="min"><b>Falta para fechar a meta de famílias</b><div class="sub">${falta} ${falta===1?'família':'famílias'} × ${brl(vf)} (descontado o que já foi arrecadado)</div></div><b>${brl(Math.max(0,precisa-arr))}</b></div>`:''}
+     </div>
+     <p class="sub">"Visitada" é a família que já saiu do status "a visitar" (visitada ou entregue). O valor arrecadado soma só as entradas lançadas na aba Doações.</p>`;
   }
   if(aba==='doacoes'){
     const gasto=S.doacoes.reduce((a,d)=>a+(d.tipo==='saida'?+d.valor||0:0),0);
@@ -238,7 +265,7 @@ function cardGrupo(g){
   const l=pessoa(g.lider),eq=(g.membros||[]).map(pessoa).filter(Boolean),fs=famsDo(g),passou=g.data<=hoje();
   const vagas=eq.filter(p=>p.transporte==='carro').reduce((a,p)=>a+p.vagas,0),caronas=eq.filter(p=>p.transporte==='carona').length;
   return `<div class="card"><div class="sub">Sábado ${dia(g.data)} · ${esc(g.saida)} às ${esc(g.retorno)}</div><h3>${esc(g.nome)}${l?` · ${esc(primeiro(l.nome))}`:''}</h3>
-   <dl class="kv"><dt>Líder</dt><dd>${l?esc(l.nome):'<span class="chip c-pend">escolher o líder</span>'}</dd><dt>Equipe</dt><dd>${eq.map(p=>esc(primeiro(p.nome))).join(', ')||'—'}</dd><dt>Encontro</dt><dd>${esc(g.encontro)}</dd><dt>Carona</dt><dd>${caronas} precisam · ${vagas} vagas${caronas>vagas?' <span class="chip c-pend">faltam vagas</span>':''}</dd></dl>
+   <dl class="kv"><dt>Líder</dt><dd>${l?esc(l.nome):'<span class="chip c-pend">escolher o líder</span>'}</dd><dt>Equipe</dt><dd>${eq.map(p=>esc(primeiro(p.nome))).join(', ')||'—'}</dd>${g.saidaLocal?`<dt>Saída</dt><dd>${esc(g.saidaLocal)}</dd><dt>Encontro final</dt><dd>${esc(g.encontro)}</dd>`:`<dt>Encontro</dt><dd>${esc(g.encontro)}</dd>`}<dt>Carona</dt><dd>${caronas} precisam · ${vagas} vagas${caronas>vagas?' <span class="chip c-pend">faltam vagas</span>':''}</dd></dl>
    ${fs.map((f,i)=>{const r=g.relatorios?.[f.id];return `<div class="rel"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i+1}. ${esc(f.nome)}</b><span class="sub">${hora(horaNo(f,g.data))}</span></div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
     ${tipo(g)==='entrega'?`<p>Cesta básica${kidsDe(f).length?kidsDe(f).map(k=>`<br>🎁 ${esc(kidTxt(k))}`).join(''):f.criancas?` · ${esc(f.criancas)}`:''}</p>`:''}${relHtml(r,passou)}${passou?` <button class="mini-link" data-relatorio="${g.id}" data-fam="${f.id}">${r?'Editar relatório':'Escrever relatório'}</button>`:''}<div id="rel-${g.id}-${f.id}"></div></div>`}).join('')||'<p class="vazio">Nenhuma família neste grupo ainda.</p>'}
    <div id="eg-${g.id}"></div>
@@ -254,7 +281,7 @@ function relHtml(r,passou){
 
 // ---------- formulários ----------
 function formGrupo(d,g={}){
-  const fs=famsDia(d),noDia=participantes(d);
+  const ent=d===ENTREGA,fs=famsDia(d),noDia=participantes(d);
   // quem já está no grupo continua na lista, mesmo que tenha desmarcado o sábado
   const ps=[...noDia,...(g.membros||[]).filter(k=>!noDia.some(p=>p.k===k)).map(pessoa).filter(Boolean)];
   return `<form class="card cad" id="f-grupo" data-id="${g.id||''}" data-dia="${d}" style="margin:12px 0">
@@ -262,10 +289,12 @@ function formGrupo(d,g={}){
    <label class="f">Líder<select id="g-lider"><option value="">Escolha o líder…</option>${ps.map(p=>`<option value="${p.k}" ${g.lider===p.k?'selected':''}>${esc(p.nome)}${p.coord?' · coordenação':''}</option>`).join('')}</select></label>
    <fieldset class="full" style="border:0;padding:0;margin:0"><legend class="sub" style="font-weight:700;margin-bottom:6px">Quem vai junto <span style="font-weight:500">(coordenação e voluntários que marcaram ${dia(d)})</span></legend><div class="pessoas">${ps.map(p=>`<label class="chip c-neutro" style="cursor:pointer"><input type="checkbox" name="g-membro" value="${p.k}" ${(g.membros||[]).includes(p.k)?'checked':''} style="accent-color:var(--verde)"> ${esc(p.nome)}${p.transporte?' · '+({carro:'carro',carona:'carona',proprio:'por conta'}[p.transporte]):''}</label>`).join('')||'<span class="sub">Nenhum voluntário marcou este sábado.</span>'}</div></fieldset>
    <fieldset class="full" style="border:0;padding:0;margin:0"><legend class="sub" style="font-weight:700;margin-bottom:6px">Famílias que este grupo visita</legend><div class="pessoas">${fs.map(f=>{const o=grupoDaFam(f,d);return `<label class="chip c-neutro" style="cursor:pointer"><input type="checkbox" name="g-fam" value="${f.id}" ${(g.familias||[]).includes(f.id)?'checked':''} style="accent-color:var(--verde)"> ${esc(f.nome)}${horaNo(f,d)?' · '+hora(horaNo(f,d)):''}${o&&o.id!==g.id?` (${esc(o.nome)})`:''}</label>`}).join('')||'<span class="sub">Designe as famílias para este sábado primeiro.</span>'}</div></fieldset>
-   <label class="f">Ponto de encontro<input id="g-enc" value="${esc(g.encontro||'Estacionamento do CEAC')}"></label>
-   <label class="f">Saída<input id="g-saida" type="time" value="${g.saida||'09:00'}"></label>
+   ${ent?`<label class="f">Local de saída<input id="g-saidaloc" value="${esc(g.saidaLocal??CLUBE.nome)}"></label>
+   <label class="f">Link do mapa da saída<input id="g-saidamapa" value="${esc(g.saidaMapa??CLUBE.mapa)}" placeholder="link do Google Maps"></label>`:''}
+   <label class="f ${ent?'full':''}">${ent?'Encontro final':'Ponto de encontro'}<input id="g-enc" value="${esc(g.encontro??(ent?PAROQUIA.nome:'Estacionamento do CEAC'))}"></label>
+   <label class="f">Horário de saída<input id="g-saida" type="time" value="${g.saida||'09:00'}"></label>
    <label class="f">Retorno previsto<input id="g-ret" type="time" value="${g.retorno||'12:00'}"></label>
-   <label class="f full">Link do mapa do ponto de encontro (opcional)<input id="g-encmapa" value="${esc(g.encontroMapa||'')}" placeholder="cole o link do Google Maps"></label>
+   <label class="f full">Link do mapa ${ent?'do encontro final':'do ponto de encontro'} (opcional)<input id="g-encmapa" value="${esc(g.encontroMapa??(ent?PAROQUIA.mapa:''))}" placeholder="cole o link do Google Maps"></label>
    <div class="full"><button class="btn pri" type="submit">${g.id?'Salvar':'Criar grupo'}</button> <button class="btn" type="button" data-acao="fechar">Cancelar</button>${g.id?` <button class="btn perigo" type="button" data-del-grupo="${g.id}">Apagar grupo</button>`:''}</div></form>`;
 }
 function formPropor(f){
@@ -394,7 +423,7 @@ document.addEventListener('submit',async e=>{
       const d=f.dataset.dia,old=S.visitas.find(x=>x.id===f.dataset.id),lider=$('#g-lider').value;
       const familias=[...f.querySelectorAll('[name=g-fam]:checked')].map(x=>x.value);
       const g={data:d,tipo:tipoDaData(d),nome:$('#g-nome').value.trim()||'Grupo',lider,membros:[...new Set([lider,...[...f.querySelectorAll('[name=g-membro]:checked')].map(x=>x.value)].filter(Boolean))],familias,
-        encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saida:$('#g-saida').value,retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
+        encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saidaLocal:$('#g-saidaloc')?.value.trim()||'',saidaMapa:$('#g-saidamapa')?.value.trim()||'',saida:$('#g-saida').value,retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
       for(const o of gruposDo(d))if(o.id!==old?.id&&(o.familias||[]).some(id=>familias.includes(id))){const fl=o.familias.filter(id=>!familias.includes(id));await updateDoc(doc(db,'visitas',o.id),{familias:fl});o.familias=fl}
       if(old){await updateDoc(doc(db,'visitas',old.id),g);Object.assign(old,g)}else{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});S.visitas.push({id:r.id,...g,relatorios:{}})}
       await syncLinks(x=>x.data===d);
