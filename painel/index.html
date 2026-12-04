@@ -39,7 +39,7 @@ const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
 const S={user:null,admin:false,tes:false,acesso:{coordenadores:[],tesoureiros:[],equipe:[]},campanha:{familias:27,meta:20000,arrecadado:0,valorFamilia:1000},familias:[],visitas:[],voluntarios:[],doacoes:[],andamento:{}};
-let aba='resumo',editando=false,unsub=[],filtroVol='',diaVivo='';
+let aba='resumo',editando=false,unsub=[],filtroVol='';
 const plano=(()=>{try{return Object.assign({fpg:3,ppg:4},JSON.parse(localStorage.getItem('ns-plano')||'{}'))}catch{return{fpg:3,ppg:4}}})();
 
 // ---------- utilidades ----------
@@ -186,7 +186,7 @@ function render(){
   if(!S.user||editando||document.activeElement?.id==='cv-nome')return;
   const arr=+S.campanha.arrecadado||0,meta=+S.campanha.meta||0,pct=meta?Math.min(100,Math.round(arr/meta*100)):0;
   const pend=S.voluntarios.filter(p=>!p.aprovado).length,semRel=S.visitas.filter(g=>g.data<=hoje()).reduce((n,g)=>n+(g.familias||[]).filter(id=>fam(id)&&!g.relatorios?.[id]).length,0);
-  const ocorr=S.visitas.filter(g=>g.data===hoje()).reduce((n,g)=>n+Object.values(andDe(g)).filter(a=>['problema','ausente','naoachou'].includes(a.status)).length,0);
+  const ocorr=S.visitas.filter(g=>g.data===ENTREGA).reduce((n,g)=>n+Object.values(andDe(g)).filter(a=>['problema','ausente','naoachou'].includes(a.status)).length,0);
   const abas=[['resumo','Resumo'],['visitas','Sábados',semRel],['familias','Famílias'],['voluntarios','Voluntários',pend],['doacoes','Doações'],['aovivo','Ao vivo',ocorr],['estatisticas','Estatísticas']];
   if(S.admin)abas.push(['acessos','Acessos']);
   let h=`<nav class="abas" aria-label="Seções">${abas.map(([k,n,c])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${n}${c?`<span>${c}</span>`:''}</button>`).join('')}</nav>`;
@@ -224,13 +224,11 @@ function render(){
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${p.aprovado?'<span class="chip c-ok">aprovado</span>':`<button class="btn peq pri" data-aprovar="${p.id}">Aprovar</button>`}<a class="mini-link" href="${zap(p.whatsapp,'Oi, '+primeiro(p.nome)+'! Aqui é da coordenação do Natal Social do CEAC.')}" target="_blank" rel="noopener">WhatsApp</a><button class="mini-link" data-sab-vol="${p.id}">Sábados</button><button class="mini-link perigo" data-del-vol="${p.id}">Remover</button></div></div><div id="sv-${p.id}"></div>`).join('')||`<p class="vazio">${filtroVol?'Ninguém marcou este sábado.':'Ninguém se cadastrou ainda.'}</p>`}</div>`;
   }
   if(aba==='aovivo'){
-    const datas=[...new Set(S.visitas.map(g=>g.data))].sort();
-    if(!diaVivo||!datas.includes(diaVivo))diaVivo=datas.includes(hoje())?hoje():(datas.find(d=>d>=hoje())||datas[datas.length-1]||'');
-    const gs=gruposDo(diaVivo);let tot=0,ok=0,prob=0,aus=0;const alertas=[];
+    const gs=gruposDo(ENTREGA);let tot=0,ok=0,prob=0,aus=0;const alertas=[];
     for(const g of gs){const a=andDe(g);for(const f of famsDo(g)){tot++;const r=a[f.id];if(!r)continue;if(r.status==='feita')ok++;if(r.status==='problema')prob++;if(r.status==='ausente'||r.status==='naoachou')aus++;if(r.status==='problema'||r.status==='ausente'||r.status==='naoachou'||r.obs)alertas.push({g,f,r})}if(andGrupo(g).obsGrupo)alertas.push({g,geral:andGrupo(g).obsGrupo})}
     const feitas=ok+prob+aus;
-    h+=`<h2>Ao vivo</h2><div class="pessoas" role="group" aria-label="Dia" style="margin:0 0 12px">${datas.map(d=>`<button type="button" class="chip ${d===diaVivo?'c-ok':'c-neutro'}" data-dia-vivo="${d}" style="border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:6px 11px${d===diaVivo?';outline:2px solid var(--verde)':''}">${dia(d)}${d===ENTREGA?' · entrega':''}</button>`).join('')}</div>`;
-    if(!gs.length)h+='<p class="vazio">Nenhum grupo montado neste dia. Monte na aba Sábados.</p>';
+    h+=`<h2>Ao vivo · entrega ${dia(ENTREGA)}</h2>`;
+    if(!gs.length)h+=`<p class="vazio">Nenhum grupo montado para o dia ${dia(ENTREGA)}. Monte na aba Sábados.</p>`;
     else{
       h+=`<div class="kpis"><div class="card kpi"><small>Casas atendidas</small><b>${feitas} de ${tot}</b><em>${tot?Math.round(feitas/tot*100):0}%</em><div class="barra"><i style="width:${tot?Math.round(feitas/tot*100):0}%"></i></div></div>
         <div class="card kpi"><small>Tudo certo</small><b>${ok}</b><em>visitas sem problema</em></div>
@@ -411,7 +409,6 @@ async function syncLinks(filtro){
 // ---------- eventos ----------
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.diaVivo){diaVivo=t.dataset.diaVivo;render();return}
   if(t.id==='cv-copiar'){copiar(msgConvite($('#cv-nome').value.trim()),'Mensagem copiada.');return}
   if(t.dataset.aba){aba=t.dataset.aba;editando=false;render();return}
   if(t.dataset.filtroVol!==undefined){filtroVol=t.dataset.filtroVol;render();return}
