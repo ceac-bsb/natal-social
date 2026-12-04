@@ -41,11 +41,13 @@ async function carregar(){
   const fs=v.familias||(v.familia?[{...v.familia,chegada:v.chegada,confirmada:v.confirmada}]:[]);v.familias=fs;
   // andamento: só no link do líder; cada marcação vai direto para o painel da coordenação
   const AND=lider?await getDoc(doc(db,'andamento',t)).then(x=>x.exists()?x.data():{}).catch(()=>({})):{};AND.familias=AND.familias||{};
-  const stOpc=ent?[['feita','Entregue, tudo certo'],['problema','Entregue, com problema'],['ausente','Família não estava']]:[['feita','Visitada, tudo certo'],['problema','Visitada, com problema'],['ausente','Família não estava']];
+  const stOpc=ent?[['feita','Entregue, tudo certo'],['problema','Entregue, com problema'],['ausente','Família não estava'],['naoachou','Não achamos a casa']]:[['feita','Visitada, tudo certo'],['problema','Visitada, com problema'],['ausente','Família não estava'],['naoachou','Não achamos a casa']];
+  const AJUDA=[{nome:'Anderson',zap:'61999239137',tel:'(61) 99923-9137'},{nome:'Rodrigo Lôbo',zap:'61998253570',tel:'(61) 99825-3570'}];
+  const ajudaHtml=(f)=>AJUDA.map(c=>`<div class="linha"><div class="min"><b>${c.nome}</b><div class="sub">${c.tel}</div></div><div style="display:flex;gap:6px"><a class="btn peq" href="tel:+55${c.zap}">Ligar</a><a class="btn peq pri" href="${zap(c.zap,'Oi, '+c.nome.split(' ')[0]+'! Aqui é do grupo '+(v.grupo||'')+' do Natal Social. '+(f?'Não estamos achando a casa da '+f.nome+'.':'Preciso de ajuda.'))}" target="_blank" rel="noopener">WhatsApp</a></div></div>`).join('');
   const marca=f=>{const a=AND.familias[f.id]||{};return `<div class="marca-casa" id="m-${esc(f.id)}"><div class="sub" style="font-weight:700;margin-top:16px">Como foi aqui?${a.em?` <span style="font-weight:500">· marcado às ${new Date(a.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
     ${stOpc.map(([k,n])=>`<button type="button" class="zap ${a.status===k?'':'sec'}" data-marcar="${esc(f.id)}" data-st="${k}">${a.status===k?'✓ ':''}${n}</button>`).join('')}
     <label class="f" style="display:block;margin-top:10px"><span class="sub">Observação (faltou presente, trocar algo, o que deu errado…)</span><textarea data-obs="${esc(f.id)}" maxlength="600" style="width:100%;min-height:70px;font:600 15px var(--fonte);border:1.5px solid var(--fio);border-radius:10px;padding:10px 12px;margin-top:4px">${esc(a.obs||'')}</textarea></label>
-    <button type="button" class="zap sec" data-salvar-obs="${esc(f.id)}">Salvar observação</button></div>`};
+    <button type="button" class="zap sec" data-salvar-obs="${esc(f.id)}">Salvar observação</button>${a.status==='naoachou'?`<div class="sub" style="font-weight:700;margin-top:14px">Não achou a casa? Fale com a coordenação</div>${ajudaHtml(f)}`:''}</div>`};
   const motoristas=eq.filter(p=>p.transporte==='carro'),caronas=eq.filter(p=>p.transporte==='carona');
   document.title=`${lider?'Líder · ':''}${v.grupo||(ent?'Entrega':'Visita')} ${dia(v.data)} · Natal Social 2026`;
   const casaHtml=(f,i)=>{const ks=Array.isArray(f.kids)?f.kids:[],vf=naCasa(v,f);return `<div class="card bloco"><div class="sub" style="font-weight:700">${fs.length>1?`${i+1}ª casa · `:''}${f.chegada?`chegada ${hora(f.chegada)}`:'horário a combinar'}</div><h3 style="margin-top:2px">${esc(f.nome)}</h3>
@@ -68,6 +70,7 @@ async function carregar(){
     <a class="zap sec" href="${esc(v.saidaMapa||'https://maps.google.com/?q='+encodeURIComponent(v.saidaLocal+' Brasília'))}" target="_blank" rel="noopener">Abrir a saída no mapa</a></div>`:''}
    <div class="card bloco"><div class="sub" style="font-weight:700">${v.saidaLocal?'Encontro final':'Ponto de encontro'}</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>
     <a class="zap sec" href="${esc(v.encontroMapa||'https://maps.google.com/?q='+encodeURIComponent(v.encontro+' Brasília'))}" target="_blank" rel="noopener">Abrir ${v.saidaLocal?'o encontro final':'o ponto de encontro'} no mapa</a></div>
+   <div class="card bloco"><div class="sub" style="font-weight:700">Não achou a casa ou precisa de ajuda?</div>${ajudaHtml(null)}</div>
    ${fs.map(casaHtml).join('')||'<div class="card bloco"><p class="sub">As famílias deste grupo ainda não foram definidas.</p></div>'}
    <div class="card bloco"><div class="sub" style="font-weight:700">Equipe</div>
     <div class="linha"><div class="min"><b>${esc(r.nome)||'Coordenação'}</b><div class="sub">líder do grupo</div></div>${!lider&&r.zap?`<a class="btn peq" href="${zap(r.zap,'Oi! Sobre a visita do Natal Social de '+dia(v.data)+'.')}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
