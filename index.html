@@ -342,7 +342,7 @@ function mostrarMeta(c){
 // ---------- visitas ----------
 const hoje=new Date().toISOString().slice(0,10);
 $('datas').innerHTML=SABADOS.map(s=>`<li class="${s<hoje?'foi':''}">${dia(s)}</li>`).join('')+`<li class="final">${dia(ENTREGA)} entrega</li>`;
-$('f-sabados').innerHTML=SABADOS.filter(s=>s>=hoje).map((s,i)=>`<label><input type="checkbox" name="sabados" value="${s}" id="f-s${i}"> ${dia(s)}</label>`).join('')||'<span class="suave">Os sábados de visita já passaram. Fale com a coordenação.</span>';
+$('f-sabados').innerHTML=[...SABADOS,ENTREGA].filter(s=>s>=hoje).map((s,i)=>`<label><input type="checkbox" name="sabados" value="${s}" id="f-s${i}"> ${dia(s)}${s===ENTREGA?' · entrega':''}</label>`).join('')||'<span class="suave">Os dias de visita e entrega já passaram. Fale com a coordenação.</span>';
 
 let db=null,fs=null;
 $('form').onsubmit=async e=>{

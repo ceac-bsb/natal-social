@@ -11,7 +11,7 @@
 <div class="wrap"><div class="cel" id="app"><p class="vazio">Carregando a visita…</p></div></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getFirestore,doc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const db=getFirestore(initializeApp({apiKey:"AIzaSyAfWGepsAcPbwQMVYLZyYtTH4BWglPfCmM",authDomain:"natal-social-ceac.firebaseapp.com",projectId:"natal-social-ceac",appId:"1:1014280497543:web:0a637ed96aa2a4ab1ecb22"}));
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -39,6 +39,13 @@ async function carregar(){
   if(!s.exists()){erro('Esta visita não existe mais.');return}
   const v=s.data(),r=v.responsavel||{},eq=v.equipe||[],ent=v.tipo==='entrega',lider=!!v.lider;
   const fs=v.familias||(v.familia?[{...v.familia,chegada:v.chegada,confirmada:v.confirmada}]:[]);v.familias=fs;
+  // andamento: só no link do líder; cada marcação vai direto para o painel da coordenação
+  const AND=lider?await getDoc(doc(db,'andamento',t)).then(x=>x.exists()?x.data():{}).catch(()=>({})):{};AND.familias=AND.familias||{};
+  const stOpc=ent?[['feita','Entregue, tudo certo'],['problema','Entregue, com problema'],['ausente','Família não estava']]:[['feita','Visitada, tudo certo'],['problema','Visitada, com problema'],['ausente','Família não estava']];
+  const marca=f=>{const a=AND.familias[f.id]||{};return `<div class="marca-casa" id="m-${esc(f.id)}"><div class="sub" style="font-weight:700;margin-top:16px">Como foi aqui?${a.em?` <span style="font-weight:500">· marcado às ${new Date(a.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
+    ${stOpc.map(([k,n])=>`<button type="button" class="zap ${a.status===k?'':'sec'}" data-marcar="${esc(f.id)}" data-st="${k}">${a.status===k?'✓ ':''}${n}</button>`).join('')}
+    <label class="f" style="display:block;margin-top:10px"><span class="sub">Observação (faltou presente, trocar algo, o que deu errado…)</span><textarea data-obs="${esc(f.id)}" maxlength="600" style="width:100%;min-height:70px;font:600 15px var(--fonte);border:1.5px solid var(--fio);border-radius:10px;padding:10px 12px;margin-top:4px">${esc(a.obs||'')}</textarea></label>
+    <button type="button" class="zap sec" data-salvar-obs="${esc(f.id)}">Salvar observação</button></div>`};
   const motoristas=eq.filter(p=>p.transporte==='carro'),caronas=eq.filter(p=>p.transporte==='carona');
   document.title=`${lider?'Líder · ':''}${v.grupo||(ent?'Entrega':'Visita')} ${dia(v.data)} · Natal Social 2026`;
   const casaHtml=(f,i)=>{const ks=Array.isArray(f.kids)?f.kids:[],vf=naCasa(v,f);return `<div class="card bloco"><div class="sub" style="font-weight:700">${fs.length>1?`${i+1}ª casa · `:''}${f.chegada?`chegada ${hora(f.chegada)}`:'horário a combinar'}</div><h3 style="margin-top:2px">${esc(f.nome)}</h3>
@@ -49,7 +56,7 @@ async function carregar(){
     <div class="sub">${[fone(f.zap),f.pessoas?f.pessoas+' pessoas na casa':'',ks.length?'':esc(f.criancas)].filter(Boolean).join(' · ')}</div>
     ${ks.length?`<ul class="dicas">${ks.map(k=>`<li>${ent?'🎁 ':''}${esc(kidTxt(k))}</li>`).join('')}</ul>`:''}
     ${ent?`<ul class="dicas"><li>Cesta básica</li>${f.pedidos?`<li>${esc(f.pedidos)}</li>`:''}</ul>`:''}
-    ${lider&&f.zap?(f.confirmada?`<a class="zap" href="${zap(f.zap,msgConfirmar(f,vf))}" target="_blank" rel="noopener">Confirmar a visita com ${esc(primeiro(f.resp))}</a><a class="zap sec" href="${zap(f.zap,msgCaminho(f,vf))}" target="_blank" rel="noopener">Avisar que estão a caminho</a>`:`<a class="zap" href="${zap(f.zap,msgFamilia(f,vf))}" target="_blank" rel="noopener">Mandar mensagem para ${esc(primeiro(f.resp))}</a>`):''}</div>`};
+    ${lider&&f.zap?(f.confirmada?`<a class="zap" href="${zap(f.zap,msgConfirmar(f,vf))}" target="_blank" rel="noopener">Confirmar a visita com ${esc(primeiro(f.resp))}</a><a class="zap sec" href="${zap(f.zap,msgCaminho(f,vf))}" target="_blank" rel="noopener">Avisar que estão a caminho</a>`:`<a class="zap" href="${zap(f.zap,msgFamilia(f,vf))}" target="_blank" rel="noopener">Mandar mensagem para ${esc(primeiro(f.resp))}</a>`):''}${lider&&f.id?marca(f):''}</div>`};
   $('#app').innerHTML=`
    <div class="hero"><small>${lider?'Seu link de líder · ':''}${esc(v.grupo)||(ent?'Entrega de Natal':'Visita de reconhecimento')} · Natal Social 2026</small><h1>Sábado, ${dia(v.data)}</h1><p>${fs.length} ${fs.length===1?'família':'famílias'} · ${ent?'entrega de Natal':'visita de reconhecimento'}</p>
     <div class="horarios"><div><b>${esc(v.saida)}</b><span>saída</span></div><div><b>${esc(v.retorno)}</b><span>retorno previsto</span></div><div><b>${eq.length+1}</b><span>pessoas</span></div></div></div>
@@ -67,7 +74,25 @@ async function carregar(){
     ${eq.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b></div>${transp(p)}</div>`).join('')}
     ${motoristas.length&&caronas.length?`<p class="sub" style="margin:10px 0 0">Carona: ${caronas.map(p=>esc(primeiro(p.nome))).join(', ')} ${caronas.length>1?'vão':'vai'} com ${motoristas.map(p=>esc(primeiro(p.nome))).join(' ou ')}.</p>`:''}</div>
    ${ent?`<div class="card bloco"><div class="sub" style="font-weight:700">Na entrega</div><ul class="dicas"><li>Confira o nome de cada presente antes de entregar</li><li>Tire uma foto com a família, se ela deixar</li><li>Avise o líder quando terminar cada casa</li></ul></div>`:`<div class="card bloco"><div class="sub" style="font-weight:700">Em cada casa, anote</div><ul class="dicas"><li>Quem mora na casa e quantas pessoas são</li><li>Idade das crianças e o brinquedo que cada uma quer</li><li>O que mais precisam (cesta, presente, outro)</li><li>Confirme o endereço e o WhatsApp</li><li>Tire uma foto da fachada</li></ul></div>`}
+   ${lider?`<div class="card bloco"><div class="sub" style="font-weight:700">Observação do grupo</div><p class="sub" style="margin:4px 0 8px">Algo que a coordenação precisa saber do grupo todo (faltou presente, troca, imprevisto).</p><textarea id="obs-geral" maxlength="1000" style="width:100%;min-height:80px;font:600 15px var(--fonte);border:1.5px solid var(--fio);border-radius:10px;padding:10px 12px">${esc(AND.obsGrupo||'')}</textarea><button type="button" class="zap sec" id="salvar-geral">Salvar observação do grupo</button></div>`:''}
    <p class="sub" style="text-align:center;margin-top:18px">Natal Social 2026 · CEAC</p>`;
+  if(lider){
+    // aviso de erro e gravação (regra do banco: só campos de andamento)
+    const salvar=async(fid,patch,msg)=>{
+      const ant=AND.familias[fid]||{};AND.familias[fid]={...ant,...patch,em:Date.now()};
+      try{await setDoc(doc(db,'andamento',t),{familias:{[fid]:AND.familias[fid]},atualizado:serverTimestamp()},{merge:true});
+        const el=$('#m-'+CSS.escape(fid));if(el){const f=fs.find(x=>x.id===fid);const novo=document.createElement('div');novo.innerHTML=marca(f);el.replaceWith(novo.firstElementChild)}
+        aviso(msg||'Salvo. A coordenação já está vendo.')}
+      catch(e){AND.familias[fid]=ant;console.error(e);aviso('Não salvou. Confira a internet e toque de novo.')}
+    };
+    const aviso=m=>{let el=$('#aviso');if(!el){el=document.createElement('div');el.id='aviso';el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=m;el.classList.add('on');clearTimeout(aviso.t);aviso.t=setTimeout(()=>el.classList.remove('on'),2600)};
+    $('#app').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.marcar){const fid=b.dataset.marcar,ta=document.querySelector(`[data-obs="${CSS.escape(fid)}"]`);salvar(fid,{status:b.dataset.st,obs:(ta?.value||'').trim().slice(0,600)})}
+      else if(b.dataset.salvarObs){const fid=b.dataset.salvarObs,ta=document.querySelector(`[data-obs="${CSS.escape(fid)}"]`);salvar(fid,{obs:(ta?.value||'').trim().slice(0,600)},'Observação salva.')}
+      else if(b.id==='salvar-geral'){const txt=($('#obs-geral').value||'').trim().slice(0,1000);setDoc(doc(db,'andamento',t),{obsGrupo:txt,atualizado:serverTimestamp()},{merge:true}).then(()=>aviso('Observação do grupo salva.')).catch(()=>aviso('Não salvou. Confira a internet e toque de novo.'))}
+    };
+  }
   const cp=$('#copiar-equipe');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(msgEquipe(v));cp.textContent='Mensagem copiada'}catch{cp.textContent='Não deu para copiar'}};
 }
 addEventListener('hashchange',carregar);carregar();
