@@ -213,7 +213,7 @@ function render(){
   }
   if(aba==='familias'){
     h+=`<h2>Famílias <button class="btn pri" data-acao="nova-familia">+ Cadastrar família</button></h2><div id="form-familia"></div>
-     <div class="grade">${[...S.familias].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(cardFamilia).join('')||'<p class="vazio">Nenhuma família cadastrada ainda.</p>'}</div>`;
+     <div class="grade">${famsNatal().map(cardFamilia).join('')||'<p class="vazio">Nenhuma família cadastrada ainda.</p>'}</div>`;
   }
   if(aba==='voluntarios'){
     const marcou=(p,d)=>(p.sabados||[]).includes(d),datasVol=[...SABADOS,ENTREGA].filter(d=>d>=hoje());
