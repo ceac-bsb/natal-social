@@ -19,11 +19,12 @@
   <div id="app"><p class="vazio" style="margin-top:30px">Carregando…</p></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="etiquetas"></div>
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,serverTimestamp,FieldPath} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app=initializeApp({apiKey:"AIzaSyAfWGepsAcPbwQMVYLZyYtTH4BWglPfCmM",authDomain:"ceac-bsb.github.io",projectId:"natal-social-ceac",storageBucket:"natal-social-ceac.firebasestorage.app",messagingSenderId:"1014280497543",appId:"1:1014280497543:web:0a637ed96aa2a4ab1ecb22"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -39,7 +40,7 @@ const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
 const S={user:null,admin:false,tes:false,acesso:{coordenadores:[],tesoureiros:[],equipe:[]},campanha:{familias:27,meta:20000,arrecadado:0,valorFamilia:1000},familias:[],visitas:[],voluntarios:[],doacoes:[],andamento:{}};
-let aba='resumo',editando=false,unsub=[],filtroVol='';
+let aba='resumo',editando=false,unsub=[],filtroVol='',momento='compras',soFalta=false,verPend=false;
 const plano=(()=>{try{return Object.assign({fpg:3,ppg:4},JSON.parse(localStorage.getItem('ns-plano')||'{}'))}catch{return{fpg:3,ppg:4}}})();
 
 // ---------- utilidades ----------
@@ -187,7 +188,7 @@ function render(){
   const arr=+S.campanha.arrecadado||0,meta=+S.campanha.meta||0,pct=meta?Math.min(100,Math.round(arr/meta*100)):0;
   const pend=S.voluntarios.filter(p=>!p.aprovado).length,semRel=S.visitas.filter(g=>g.data<=hoje()).reduce((n,g)=>n+(g.familias||[]).filter(id=>fam(id)&&!g.relatorios?.[id]).length,0);
   const ocorr=S.visitas.filter(g=>g.data===ENTREGA).reduce((n,g)=>n+Object.values(andDe(g)).filter(a=>['problema','ausente','naoachou'].includes(a.status)).length,0);
-  const abas=[['resumo','Resumo'],['visitas','Sábados',semRel],['familias','Famílias'],['voluntarios','Voluntários',pend],['doacoes','Doações'],['aovivo','Ao vivo',ocorr],['estatisticas','Estatísticas']];
+  const abas=[['resumo','Resumo'],['natal','Natal 12/12'],['visitas','Sábados',semRel],['familias','Famílias'],['voluntarios','Voluntários',pend],['doacoes','Doações'],['aovivo','Ao vivo',ocorr],['estatisticas','Estatísticas']];
   if(S.admin)abas.push(['acessos','Acessos']);
   let h=`<nav class="abas" aria-label="Seções">${abas.map(([k,n,c])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${n}${c?`<span>${c}</span>`:''}</button>`).join('')}</nav>`;
   if(aba==='resumo'){
@@ -200,6 +201,9 @@ function render(){
       <div class="card kpi"><small>Voluntários</small><b>${S.voluntarios.length}</b><em>${pend} aguardando aprovação</em></div></div>
      <h2>Próximos grupos</h2><div class="grade">${prox.map(cardGrupo).join('')||'<p class="vazio">Nenhum grupo montado. Monte na aba Sábados.</p>'}</div>
      <h2>Coordenação</h2><div class="card">${S.acesso.equipe.map(c=>`<div class="linha"><div class="min"><b>${esc(c.nome)}</b><div class="sub">${esc(c.email)}${c.tes?' · lança doações':''}</div></div><span class="sub">${fone(c.zap)}</span></div>`).join('')||'<p class="vazio">Ninguém cadastrado.</p>'}</div>`;
+  }
+  if(aba==='natal'){
+    h+=`<h2>Natal</h2>${blocoPendente()}<div class="momentos" role="group" aria-label="Momento">${MOMENTOS.map(([k,n])=>`<button type="button" data-momento="${k}" class="${momento===k?'on':''}" aria-pressed="${momento===k}">${n}</button>`).join('')}</div>${{compras:telaCompras,separacao:telaSeparacao,entrega:telaEntrega}[momento]()}`;
   }
   if(aba==='visitas'){
     const dias=[...new Set([...SABADOS,ENTREGA,...S.visitas.map(g=>g.data),...S.familias.map(f=>f.agenda?.data).filter(Boolean)])].sort();
@@ -293,7 +297,7 @@ function cardFamilia(f){
   const agendar=a?.estado==='confirmada'?`${f.zap?`<a class="btn peq" href="${zap(f.zap,msgConfirmar(f,va))}" target="_blank" rel="noopener">Confirmar a visita</a><a class="btn peq" href="${zap(f.zap,msgCaminho(f,va))}" target="_blank" rel="noopener">Estamos a caminho</a>`:''}<button class="btn peq" data-propor="${f.id}">Remarcar</button>`
     :a?`<button class="btn peq pri" data-confirmar="${f.id}">Confirmado</button>${f.zap?`<a class="btn peq" href="${zap(f.zap,msgFamilia(f,va))}" target="_blank" rel="noopener">Reenviar proposta</a>`:''}<button class="btn peq" data-propor="${f.id}">Remarcar</button>`
     :`${f.status==='entregue'?'':`<button class="btn peq pri" data-propor="${f.id}">Propor agendamento</button>`}${f.zap?`<a class="btn peq" href="${zap(f.zap,msgFamilia(f))}" target="_blank" rel="noopener">WhatsApp</a>`:''}`;
-  return `<div class="card"><div class="visita-cab"><div class="foto">${fachada(f)}</div><div class="min"><h3>${esc(f.nome)}</h3><div class="sub">${esc(f.end)}</div><div style="margin-top:6px">${st}</div></div></div>
+  return `<div class="card"><div class="visita-cab"><div class="foto">${fachada(f)}</div><div class="min"><h3>${esc(f.nome)}</h3><div class="sub">${esc(f.end)}</div><div style="margin-top:6px">${st}</div></div></div>${entregue(f)?'':chipPend(f)}
    <dl class="kv"><dt>Responsável</dt><dd>${esc(f.resp)} · ${fone(f.zap)}</dd>${a?`<dt>Agendamento</dt><dd>${dia(a.data)}, ${hora(a.hora)}${gr?` · ${esc(gr.nome)}`:''}</dd>`:''}${f.obs?`<dt>Observação</dt><dd>${esc(f.obs)}</dd>`:''}<dt>Na casa</dt><dd>${+f.pessoas||'?'} pessoas</dd><dt>Crianças${kidsDe(f).length?` (${kidsDe(f).length})`:''}</dt><dd>${kidsHtml(f)}</dd><dt>Pedidos</dt><dd>${esc(f.pedidos)||'—'}</dd>${ult?`<dt>Última visita</dt><dd>${dia(ult.data)} · ${esc(String(ult.relatorios[f.id].texto||'').slice(0,90))}</dd>`:''}</dl>
    <div class="acoes">${f.mapa?`<a class="btn peq" href="${esc(f.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}${agendar}<button class="btn peq" data-edit-fam="${f.id}">Editar</button></div><div id="ef-${f.id}"></div></div>`;
 }
@@ -324,9 +328,78 @@ function relHtml(r,passou){
   return `<div style="margin-top:6px"><span class="chip ${c}">${n}</span><p>${esc(r.texto)}</p>${r.pedidos?`<p><b>Pedidos:</b> ${esc(r.pedidos)}</p>`:''}<div class="sub" style="margin-top:4px">${esc(r.autor)} · ${dia(r.data)}</div></div>`;
 }
 
+// ---------- Natal: compras, separação e entrega ----------
+const MOMENTOS=[['compras','1. Compras'],['separacao','2. Separação'],['entrega','3. Entrega']];
+const porNome=(a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true,sensitivity:'base'});
+const famsNatal=()=>[...S.familias].sort(porNome);
+// a marca fica presa ao que a criança pediu: se o pedido mudar na ficha, o item volta a ficar em aberto
+function presentes(f){
+  const vistos={};
+  return kidsDe(f).map(k=>{let key=[k.nome,k.idade,k.sexo,k.brinquedo].map(x=>String(x??'').trim().toLowerCase()).join('|');vistos[key]=(vistos[key]||0)+1;if(vistos[key]>1)key+='#'+vistos[key];
+    return {f,k,key,quem:`${k.nome||'Criança'}${k.idade||k.idade===0?`, ${+k.idade===0?'menos de 1 ano':+k.idade===1?'1 ano':k.idade+' anos'}`:''}`,pede:k.brinquedo||''}});
+}
+const feito=(f,etapa,key)=>!!f.natal?.[etapa]?.[key];
+const pronta=f=>feito(f,'pacote','cesta')&&presentes(f).every(p=>feito(f,'pacote',p.key));
+const marca=(f,etapa,key,titulo,sub,extra='')=>`<label class="item ${feito(f,etapa,key)?'ok':''}"><input type="checkbox" data-natal="${etapa}" data-fam="${f.id}" data-key="${esc(key)}" ${feito(f,etapa,key)?'checked':''}><span><b>${titulo}</b><span class="sub">${sub}</span></span>${extra}</label>`;
+const soTexto=f=>!kidsDe(f).length&&(f.criancas||f.pedidos);
+const anotado=f=>[kidsDe(f).length?'':f.criancas,f.pedidos].filter(Boolean).join(' · ');
+// o que falta preencher na ficha: sai da lista sozinho quando preencherem
+function pendencias(f){
+  const p=[],ks=kidsDe(f),sem=presentes(f).filter(x=>!x.pede);
+  if(!f.foto)p.push('foto da fachada');
+  if(!ks.length)p.push('lista de crianças');
+  if(sem.length)p.push('brinquedo de '+sem.map(x=>x.quem).join('; '));
+  return p;
+}
+const chipPend=f=>{const p=pendencias(f);return p.length?`<div class="pend"><span class="chip c-pend">pendente</span> ${esc(p.join(' · '))}</div>`:''};
+const quemVisitou=f=>{const g=S.visitas.filter(g=>g.data<ENTREGA&&g.lider&&(g.familias||[]).includes(f.id)).sort((a,b)=>b.data.localeCompare(a.data))[0];return g?pessoa(g.lider)?.nome||'':''};
+function blocoPendente(){
+  const fs=famsNatal().filter(f=>pendencias(f).length);if(!fs.length)return '';
+  const por={};for(const f of fs)(por[quemVisitou(f)||'Sem líder no painel']??=[]).push(f);
+  return `<div class="card" style="margin-bottom:14px"><button type="button" class="mini-link" data-ver-pend aria-expanded="${verPend}">${fs.length} ${fs.length>1?'famílias':'família'} com pendência · ${verPend?'esconder':'ver'}</button>${verPend?Object.keys(por).sort().map(n=>`<h3 style="margin:14px 0 4px;font-size:15px">${esc(n)}</h3>${por[n].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b> <span class="sub">${esc(f.resp)}</span><div class="sub">${esc(pendencias(f).join(' · '))}</div></div></div>`).join('')}`).join(''):''}</div>`;
+}
+const grupoSexo=[['menina','Meninas'],['menino','Meninos'],['','Sem menino/menina na ficha']];
+function listaCompras(){
+  const todos=famsNatal().flatMap(presentes),falta=todos.filter(p=>!feito(p.f,'compra',p.key));
+  return `Natal Social · compras\n\nCestas básicas: ${S.familias.length}\nPresentes que faltam: ${falta.length}\n`+grupoSexo.map(([sx,n])=>{const g=falta.filter(p=>(p.k.sexo||'')===sx).sort((a,b)=>(a.k.idade??99)-(b.k.idade??99));return g.length?`\n${n.toUpperCase()}\n${g.map(p=>`☐ ${p.pede||'SEM PEDIDO'} · ${p.quem} (${p.f.nome})`).join('\n')}\n`:''}).join('');
+}
+function telaCompras(){
+  const todos=famsNatal().flatMap(presentes),ok=todos.filter(p=>feito(p.f,'compra',p.key)).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f));
+  return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${S.familias.length}</b><em>uma por família</em></div><div class="card kpi"><small>Presentes comprados</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
+   <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
+   ${grupoSexo.map(([sx,n])=>{const g=todos.filter(p=>(p.k.sexo||'')===sx);if(!g.length)return '';const v=g.filter(p=>!soFalta||!feito(p.f,'compra',p.key)).sort((a,b)=>(a.k.idade??99)-(b.k.idade??99)||porNome(a.f,b.f));
+     return `<h3 style="margin:22px 0 8px">${n} <span class="sub">· ${g.length}</span></h3><div class="card">${v.map(p=>marca(p.f,'compra',p.key,p.pede?esc(p.pede):'<span class="chip c-pend">sem pedido</span>',`${esc(p.quem)} · ${esc(p.f.nome)}`)).join('')||'<p class="vazio">Tudo comprado.</p>'}</div>`}).join('')}
+   ${texto.length||vazias.length?`<h3 style="margin:22px 0 8px">Famílias sem lista de crianças</h3><p class="sub" style="margin:0 0 8px">Não entram na conta acima. Confira o que está anotado.</p><div class="card">${[...texto,...vazias].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b><div class="sub">${esc(anotado(f))||'nada anotado'}</div></div></div>`).join('')}</div>`:''}`;
+}
+function telaSeparacao(){
+  const fs=famsNatal(),prontas=fs.filter(pronta).length;
+  return `<div class="card kpi"><small>Famílias prontas</small><b>${prontas} de ${fs.length}</b><div class="barra"><i style="width:${fs.length?prontas/fs.length*100:0}%"></i></div></div>
+   <div class="acoes"><button class="btn pri" data-etiquetas>Imprimir etiquetas</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar todas':'Mostrar só as que faltam'}</button></div>
+   <div class="grade" style="margin-top:14px">${fs.filter(f=>!soFalta||!pronta(f)).map(f=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(f.nome)}</h3>${pronta(f)?'<span class="chip c-ok">pronta</span>':''}</div><div class="sub">${esc(f.resp)}</div>
+     ${chipPend(f)}${marca(f,'pacote','cesta','Cesta básica',+f.pessoas?`${+f.pessoas} pessoas na casa`:'')}
+     ${presentes(f).map(p=>marca(f,'pacote',p.key,p.pede?esc(p.pede):'Presente (sem pedido)',esc(p.quem),feito(f,'compra',p.key)?'':'<span class="chip c-pend">não comprado</span>')).join('')}
+     ${anotado(f)?`<div class="aviso">${esc(anotado(f))}</div>`:''}</div>`).join('')||'<p class="vazio">Tudo separado.</p>'}</div>`;
+}
+function telaEntrega(){
+  const fs=famsNatal(),gs=gruposDo(ENTREGA),comGrupo=fs.filter(f=>grupoDaFam(f,ENTREGA)).length;
+  return `<p class="sub">${comGrupo} de ${fs.length} famílias em algum grupo. Crie o grupo, escolha o líder e as famílias, e mande o link pro líder: por ele saem as mensagens pra equipe e pras famílias.</p>
+   <div id="ng-${ENTREGA}"></div><button class="btn pri" data-novo-grupo="${ENTREGA}">+ Novo grupo de entrega</button>
+   ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
+   <h3 style="margin:26px 0 10px">Fichas das casas</h3><div class="grade">${fs.map(f=>{const g=grupoDaFam(f,ENTREGA),z=digitos(f.zap);return `<div class="card casa-ficha"><div class="foto-casa">${fachada(f)}</div><div class="sub" style="font-weight:700;margin-top:12px">${esc(f.nome)}</div><div class="quem">${esc(f.resp)||'Responsável sem nome'}</div>${chipPend(f)}
+     <div class="sub">${z?fone(z):'sem número'}</div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
+     <div class="acoes">${z?`<a class="btn peq" href="tel:+55${z}">Ligar</a><a class="btn peq" href="${zap(z,msgFamilia(f))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${f.mapa?`<a class="btn peq pri" href="${esc(f.mapa)}" target="_blank" rel="noopener">📍 Mapa</a>`:'<span class="chip c-pend">sem localização</span>'}</div>
+     <div class="levar"><b>Levar</b><ul><li>Cesta básica</li>${presentes(f).map(p=>`<li><strong>${esc(p.pede)||'presente (sem pedido)'}</strong> · ${esc(p.quem)}</li>`).join('')}${anotado(f)?`<li>${esc(anotado(f))}</li>`:''}</ul></div>
+     <label class="f" style="margin-top:10px">Grupo<select data-grupo-fam="${f.id}" data-dia="${ENTREGA}"><option value="">sem grupo</option>${gs.map(x=>`<option value="${x.id}" ${g?.id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label></div>`}).join('')}</div>`;
+}
+function imprimirEtiquetas(){
+  const et=famsNatal().flatMap(f=>[{f,t:'Cesta básica',s:f.resp},...presentes(f).map(p=>({f,t:p.quem,s:p.pede||'presente'}))]);
+  $('#etiquetas').innerHTML=et.map(e=>`<div class="etiqueta"><b>${esc(e.f.nome)}</b><strong>${esc(e.t)}</strong><span>${esc(e.s)}</span></div>`).join('');
+  print();
+}
+
 // ---------- formulários ----------
 function formGrupo(d,g={}){
-  const ent=d===ENTREGA,fs=famsDia(d),noDia=participantes(d);
+  const ent=d===ENTREGA,fs=ent?famsNatal().filter(f=>f.status!=='entregue'||(g.familias||[]).includes(f.id)):famsDia(d),noDia=participantes(d);
   // quem já está no grupo continua na lista, mesmo que tenha desmarcado o sábado
   const ps=[...noDia,...(g.membros||[]).filter(k=>!noDia.some(p=>p.k===k)).map(pessoa).filter(Boolean)];
   return `<form class="card cad" id="f-grupo" data-id="${g.id||''}" data-dia="${d}" style="margin:12px 0">
@@ -402,8 +475,16 @@ async function salvarAgenda(fa,a){
   if(antes?.data&&antes.data!==a?.data&&antes.data>=hoje())await moverFam(fa.id,antes.data,'');
   await syncLinks(g=>(g.familias||[]).includes(fa.id));
 }
+async function caber(d){
+  const total=()=>d.familias.reduce((n,f)=>n+f.foto.length,0);
+  for(const lado of [700,560,440,340,260]){
+    if(total()<=850000)break;
+    for(const f of d.familias)if(f.foto){const img=new Image();img.src=f.foto;await img.decode();const k=Math.min(1,lado/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);f.foto=c.toDataURL('image/jpeg',.7)}
+  }
+  return d;
+}
 async function syncLinks(filtro){
-  for(const g of S.visitas.filter(filtro)){if(g.token)await setDoc(doc(db,'links',g.token),linkDoc(g,false)).catch(falhou);if(g.tokenLider)await setDoc(doc(db,'links',g.tokenLider),linkDoc(g,true)).catch(falhou)}
+  for(const g of S.visitas.filter(filtro)){if(g.token)await setDoc(doc(db,'links',g.token),await caber(linkDoc(g,false))).catch(falhou);if(g.tokenLider)await setDoc(doc(db,'links',g.tokenLider),await caber(linkDoc(g,true))).catch(falhou)}
 }
 
 // ---------- eventos ----------
@@ -411,6 +492,11 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='cv-copiar'){copiar(msgConvite($('#cv-nome').value.trim()),'Mensagem copiada.');return}
   if(t.dataset.aba){aba=t.dataset.aba;editando=false;render();return}
+  if(t.dataset.momento){momento=t.dataset.momento;soFalta=false;editando=false;render();return}
+  if(t.dataset.verPend!==undefined){verPend=!verPend;render();return}
+  if(t.dataset.soFalta!==undefined){soFalta=!soFalta;render();return}
+  if(t.dataset.copiarCompras!==undefined){copiar(listaCompras(),'Lista copiada.');return}
+  if(t.dataset.etiquetas!==undefined){imprimirEtiquetas();return}
   if(t.dataset.filtroVol!==undefined){filtroVol=t.dataset.filtroVol;render();return}
   if(t.dataset.acao==='fechar'){fechar();return}
   if(t.dataset.novoGrupo){abrir('#ng-'+t.dataset.novoGrupo,formGrupo(t.dataset.novoGrupo));return}
@@ -442,6 +528,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',async e=>{
   if(e.target.id==='pl-fpg'||e.target.id==='pl-ppg'){plano[e.target.id==='pl-fpg'?'fpg':'ppg']=Math.max(1,+e.target.value||1);try{localStorage.setItem('ns-plano',JSON.stringify(plano))}catch{}render();return}
   const ds=e.target.dataset;
+  if(ds.natal){const el=e.target;updateDoc(doc(db,'familias',ds.fam),new FieldPath('natal',ds.natal,ds.key),el.checked).catch(err=>{el.checked=!el.checked;falhou(err)});return}
   if(ds.designar&&e.target.value){const fa=fam(e.target.value);salvarAgenda(fa,{data:ds.designar,hora:'10:00',estado:'confirmada'}).then(()=>toast(`${fa.nome} designada para ${dia(ds.designar)}. Ajuste o horário e o grupo.`)).catch(falhou)}
   if(ds.horaFam){const fa=fam(ds.horaFam),a=fa.agenda?.data===ds.dia?fa.agenda:{data:ds.dia,estado:'confirmada'};salvarAgenda(fa,{...a,hora:e.target.value}).then(()=>toast('Horário salvo.')).catch(falhou)}
   if(ds.grupoFam)moverFam(ds.grupoFam,ds.dia,e.target.value).then(()=>{toast(e.target.value?'Família colocada no grupo.':'Família tirada do grupo.');render()}).catch(falhou);
@@ -474,7 +561,7 @@ document.addEventListener('submit',async e=>{
       const g={data:d,tipo:tipoDaData(d),nome:$('#g-nome').value.trim()||'Grupo',lider,membros:[...new Set([lider,...[...f.querySelectorAll('[name=g-membro]:checked')].map(x=>x.value)].filter(Boolean))],familias,
         encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saidaLocal:$('#g-saidaloc')?.value.trim()||'',saidaMapa:$('#g-saidamapa')?.value.trim()||'',saida:$('#g-saida').value,retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
       for(const o of gruposDo(d))if(o.id!==old?.id&&(o.familias||[]).some(id=>familias.includes(id))){const fl=o.familias.filter(id=>!familias.includes(id));await updateDoc(doc(db,'visitas',o.id),{familias:fl});o.familias=fl}
-      if(old){await updateDoc(doc(db,'visitas',old.id),g);Object.assign(old,g)}else{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});S.visitas.push({id:r.id,...g,relatorios:{}})}
+      if(old){await updateDoc(doc(db,'visitas',old.id),g);Object.assign(old,g)}else{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});if(!S.visitas.some(x=>x.id===r.id))S.visitas.push({id:r.id,...g,relatorios:{}})}
       await syncLinks(x=>x.data===d);
       toast(old?'Grupo salvo. Os links já estão atualizados.':'Grupo criado. Mande o link pro líder.');fechar();
     }
