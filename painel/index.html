@@ -369,6 +369,7 @@ function categorias(t){
   return c.length?c:['Outros'];
 }
 const itens=ps=>ps.flatMap(p=>categorias(p.pede).map((cat,i)=>({...p,cat,chave:i?p.key+'@'+cat:p.key})));
+const jaComprou=x=>itens([x]).filter(y=>y.cat!==x.cat&&feito(y.f,'compra',y.chave)).map(y=>y.cat.toLowerCase());
 const comprado=p=>itens([p]).some(x=>feito(x.f,'compra',x.chave));
 const porCategoria=its=>[...CATEGORIAS.map(c=>c[0]),'Outros','Sem pedido'].map(n=>[n,its.filter(p=>p.cat===n).sort((a,b)=>(a.k.sexo||'').localeCompare(b.k.sexo||'')||(a.k.idade??99)-(b.k.idade??99)||porNome(a.f,b.f))]).filter(g=>g[1].length);
 const detalhe=p=>`${p.quem}${p.k.sexo?' · '+p.k.sexo:''} · ${p.f.nome}${/\bou\b/i.test(p.pede)?' · pediu um ou outro':''}`;
@@ -382,7 +383,7 @@ function telaCompras(){
    <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
    <p class="sub">Quem pediu mais de uma coisa aparece em cada categoria. Marque só o que comprar.</p>
    ${porCategoria(itens(todos)).map(([n,g])=>{const v=g.filter(p=>!soFalta||!feito(p.f,'compra',p.chave));
-     return `<h3 style="margin:22px 0 8px">${n} <span class="sub">· ${g.length}</span></h3><div class="card">${v.map(p=>marca(p.f,'compra',p.chave,p.pede?esc(p.pede):'<span class="chip c-pend">escolher pela idade</span>',esc(detalhe(p)))).join('')||'<p class="vazio">Tudo comprado.</p>'}</div>`}).join('')}
+     return `<h3 style="margin:22px 0 8px">${n} <span class="sub">· ${g.length}</span></h3><div class="card">${v.map(p=>marca(p.f,'compra',p.chave,p.pede?esc(p.pede):'<span class="chip c-pend">escolher pela idade</span>',esc(detalhe(p)),jaComprou(p).length?`<span class="chip c-ok">já comprou: ${esc(jaComprou(p).join(', '))}</span>`:'')).join('')||'<p class="vazio">Tudo comprado.</p>'}</div>`}).join('')}
    ${texto.length||vazias.length?`<h3 style="margin:22px 0 8px">Famílias sem lista de crianças</h3><p class="sub" style="margin:0 0 8px">Não entram na conta acima. Confira o que está anotado.</p><div class="card">${[...texto,...vazias].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b><div class="sub">${esc(anotado(f))||'nada anotado'}</div></div></div>`).join('')}</div>`:''}`;
 }
 function telaSeparacao(){
