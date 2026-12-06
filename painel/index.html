@@ -62,7 +62,7 @@ const transp=p=>p.transporte==='carro'?`<span class="chip c-carro">🚗 carro${p
 const casaSvg=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect width="160" height="120" fill="var(--verde-claro)"/><path d="M40 92V58l40-28 40 28v34" fill="none" stroke="var(--verde)" stroke-width="5" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="26" fill="none" stroke="var(--verde)" stroke-width="4"/></svg>`;
 // crianças: uma linha por criança (nome, idade, menino/menina, brinquedo pedido)
 const kidsDe=x=>Array.isArray(x?.kids)?x.kids:[];
-const kidTxt=k=>`${k.nome||(k.sexo==='menina'?'Menina':k.sexo==='menino'?'Menino':'Criança')}${k.idade?`, ${k.idade} anos`:''}${k.brinquedo?` (${k.brinquedo})`:''}`;
+const kidTxt=k=>`${k.nome||(k.sexo==='menina'?'Menina':k.sexo==='menino'?'Menino':'Criança')}${k.idade||k.idade===0?`, ${+k.idade===0?'menos de 1 ano':+k.idade===1?'1 ano':k.idade+' anos'}`:''}${k.brinquedo?` (${k.brinquedo})`:''}`;
 const resumoKids=ks=>ks.length?`${ks.length} ${ks.length>1?'crianças':'criança'}: ${ks.map(kidTxt).join('; ')}`:'';
 const kidLinha=(k={})=>`<div class="kid"><input class="k-nome" placeholder="Nome" value="${esc(k.nome||'')}" aria-label="Nome da criança"><input class="k-idade" type="number" min="0" max="17" placeholder="Idade" value="${k.idade??''}" aria-label="Idade"><select class="k-sexo" aria-label="Menino ou menina"><option value="">—</option><option value="menino" ${k.sexo==='menino'?'selected':''}>Menino</option><option value="menina" ${k.sexo==='menina'?'selected':''}>Menina</option></select><input class="k-brinq" placeholder="Brinquedo que pediu" value="${esc(k.brinquedo||'')}" aria-label="Brinquedo"><button type="button" class="kid-x" data-del-kid aria-label="Tirar esta criança">×</button></div>`;
 const kidsEditor=(id,ks,antigo)=>`<div class="full"><div class="sub" style="font-weight:700;margin-bottom:6px">Crianças</div>${antigo&&!ks.length?`<p class="sub" style="margin:0 0 8px">Anotado antes: ${esc(antigo)}</p>`:''}<div class="kids" id="${id}">${(ks.length?ks:[{}]).map(kidLinha).join('')}</div><button type="button" class="btn peq" data-add-kid="${id}" style="margin-top:8px">+ Adicionar mais uma criança</button></div>`;
@@ -341,13 +341,13 @@ function presentes(f){
 const feito=(f,etapa,key)=>!!f.natal?.[etapa]?.[key];
 const pronta=f=>feito(f,'pacote','cesta')&&presentes(f).every(p=>feito(f,'pacote',p.key));
 const marca=(f,etapa,key,titulo,sub,extra='')=>`<label class="item ${feito(f,etapa,key)?'ok':''}"><input type="checkbox" data-natal="${etapa}" data-fam="${f.id}" data-key="${esc(key)}" ${feito(f,etapa,key)?'checked':''}><span><b>${titulo}</b><span class="sub">${sub}</span></span>${extra}</label>`;
-const soTexto=f=>!kidsDe(f).length&&(f.criancas||f.pedidos);
+const soTexto=f=>!kidsDe(f).length&&!semCrianca(f)&&(f.criancas||f.pedidos);
 const anotado=f=>[kidsDe(f).length?'':f.criancas,f.pedidos].filter(Boolean).join(' · ');
 // o que falta preencher na ficha: sai da lista sozinho quando preencherem
 function pendencias(f){
   const p=[],ks=kidsDe(f),sem=presentes(f).filter(x=>!x.pede);
   if(!f.foto)p.push('foto da fachada');
-  if(!ks.length)p.push('lista de crianças');
+  if(!ks.length&&!semCrianca(f))p.push('lista de crianças');
   if(sem.length)p.push('brinquedo de '+sem.map(x=>x.quem).join('; '));
   return p;
 }
@@ -358,13 +358,14 @@ function blocoPendente(){
   const por={};for(const f of fs)(por[quemVisitou(f)||'Sem líder no painel']??=[]).push(f);
   return `<div class="card" style="margin-bottom:14px"><button type="button" class="mini-link" data-ver-pend aria-expanded="${verPend}">${fs.length} ${fs.length>1?'famílias':'família'} com pendência · ${verPend?'esconder':'ver'}</button>${verPend?Object.keys(por).sort().map(n=>`<h3 style="margin:14px 0 4px;font-size:15px">${esc(n)}</h3>${por[n].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b> <span class="sub">${esc(f.resp)}</span><div class="sub">${esc(pendencias(f).join(' · '))}</div></div></div>`).join('')}`).join(''):''}</div>`;
 }
+const semCrianca=f=>/sem crianças/i.test(f.obs||'');
 const grupoSexo=[['menina','Meninas'],['menino','Meninos'],['','Sem menino/menina na ficha']];
 function listaCompras(){
   const todos=famsNatal().flatMap(presentes),falta=todos.filter(p=>!feito(p.f,'compra',p.key));
   return `Natal Social · compras\n\nCestas básicas: ${S.familias.length}\nPresentes que faltam: ${falta.length}\n`+grupoSexo.map(([sx,n])=>{const g=falta.filter(p=>(p.k.sexo||'')===sx).sort((a,b)=>(a.k.idade??99)-(b.k.idade??99));return g.length?`\n${n.toUpperCase()}\n${g.map(p=>`☐ ${p.pede||'SEM PEDIDO'} · ${p.quem} (${p.f.nome})`).join('\n')}\n`:''}).join('');
 }
 function telaCompras(){
-  const todos=famsNatal().flatMap(presentes),ok=todos.filter(p=>feito(p.f,'compra',p.key)).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f));
+  const todos=famsNatal().flatMap(presentes),ok=todos.filter(p=>feito(p.f,'compra',p.key)).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f)&&!semCrianca(f));
   return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${S.familias.length}</b><em>uma por família</em></div><div class="card kpi"><small>Presentes comprados</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
    <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
    ${grupoSexo.map(([sx,n])=>{const g=todos.filter(p=>(p.k.sexo||'')===sx);if(!g.length)return '';const v=g.filter(p=>!soFalta||!feito(p.f,'compra',p.key)).sort((a,b)=>(a.k.idade??99)-(b.k.idade??99)||porNome(a.f,b.f));
