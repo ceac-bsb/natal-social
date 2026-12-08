@@ -40,7 +40,7 @@ const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
 const S={user:null,admin:false,tes:false,acesso:{coordenadores:[],tesoureiros:[],equipe:[]},campanha:{familias:27,meta:20000,arrecadado:0,valorFamilia:1000},familias:[],visitas:[],voluntarios:[],doacoes:[],andamento:{}};
-let aba='resumo',editando=false,unsub=[],filtroVol='',momento='compras',soFalta=false,verPend=false;
+let aba='resumo',editando=false,unsub=[],filtroVol='',momento='compras',soFalta=false,verPend=false,catSel='Brinquedos';
 const plano=(()=>{try{return Object.assign({fpg:3,ppg:4},JSON.parse(localStorage.getItem('ns-plano')||'{}'))}catch{return{fpg:3,ppg:4}}})();
 
 // ---------- utilidades ----------
@@ -377,13 +377,26 @@ function listaCompras(){
   const todos=famsNatal().flatMap(presentes),falta=itens(todos).filter(x=>!feito(x.f,'compra',x.chave));
   return `Natal Social · compras\n\nCestas básicas: ${S.familias.length}\nCrianças ainda sem nada comprado: ${todos.filter(p=>!comprado(p)).length}\n`+porCategoria(falta).map(([n,g])=>`\n${n.toUpperCase()} (${g.length})\n${g.map(p=>`☐ ${p.pede||'escolher pela idade'} · ${detalhe(p)}`).join('\n')}\n`).join('');
 }
+// dentro de Brinquedos, junta por tipo (o que aparece primeiro no pedido) pra comprar de uma vez
+const TIPOS=[['Bonecas e bonecos',/bonec|reborn/i],['Carrinhos',/carrinho|carro/i],['Bolas',/\bbola\b/i],['Bicicletas',/bicicleta/i],['Patins, patinete e hoverboard',/patins|patinete|hoverboard/i],['Motos',/\bmoto\b/i],['Lego e blocos',/lego/i],['Jogos',/jogo/i],['Tablets',/tablet/i]];
+const tipoBrinq=t=>TIPOS.map(([n,re])=>[n,t.search(re)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1])[0]?.[0]||'Outros brinquedos';
+const itemCompra=p=>marca(p.f,'compra',p.chave,p.pede?esc(p.pede):'<span class="chip c-pend">escolher pela idade</span>',esc(detalhe(p)),jaComprou(p).length?`<span class="chip c-ok">já comprou: ${esc(jaComprou(p).join(', '))}</span>`:'');
+const nComprados=g=>g.filter(p=>feito(p.f,'compra',p.chave)).length;
+const listaItens=g=>g.filter(p=>!soFalta||!feito(p.f,'compra',p.chave)).map(itemCompra).join('')||'<p class="vazio">Tudo comprado.</p>';
+function blocoCategoria(n,g){
+  const titulo=`<h3 style="margin:22px 0 8px">${n} <span class="sub">· ${nComprados(g)} de ${g.length} comprados</span></h3>`;
+  if(n!=='Brinquedos')return `${titulo}<div class="card">${listaItens(g)}</div>`;
+  const cards=[...TIPOS.map(t=>t[0]),'Outros brinquedos'].map(t=>[t,g.filter(p=>tipoBrinq(p.pede)===t)]).filter(([,x])=>x.length&&(!soFalta||nComprados(x)<x.length));
+  return `${titulo}<div class="grade">${cards.map(([t,x])=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${t}</h3><span class="chip ${nComprados(x)===x.length?'c-ok':'c-neutro'}">${nComprados(x)} de ${x.length}</span></div>${listaItens(x)}</div>`).join('')||'<p class="vazio">Tudo comprado.</p>'}</div>`;
+}
 function telaCompras(){
   const todos=famsNatal().flatMap(presentes),ok=todos.filter(comprado).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f)&&!semCrianca(f));
+  const cats=porCategoria(itens(todos)),sel=cats.some(c=>c[0]===catSel)?catSel:'Tudo';
   return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${S.familias.length}</b><em>uma por família</em></div><div class="card kpi"><small>Crianças com presente</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
    <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
    <p class="sub">Quem pediu mais de uma coisa aparece em cada categoria. Marque só o que comprar.</p>
-   ${porCategoria(itens(todos)).map(([n,g])=>{const v=g.filter(p=>!soFalta||!feito(p.f,'compra',p.chave));
-     return `<h3 style="margin:22px 0 8px">${n} <span class="sub">· ${g.length}</span></h3><div class="card">${v.map(p=>marca(p.f,'compra',p.chave,p.pede?esc(p.pede):'<span class="chip c-pend">escolher pela idade</span>',esc(detalhe(p)),jaComprou(p).length?`<span class="chip c-ok">já comprou: ${esc(jaComprou(p).join(', '))}</span>`:'')).join('')||'<p class="vazio">Tudo comprado.</p>'}</div>`}).join('')}
+   <div class="acoes" role="group" aria-label="Categoria">${[...cats,['Tudo',itens(todos)]].map(([n,g])=>`<button type="button" data-cat="${n}" class="btn peq ${sel===n?'pri':''}" aria-pressed="${sel===n}">${n} (${g.length})</button>`).join('')}</div>
+   ${cats.filter(([n])=>sel==='Tudo'||n===sel).map(([n,g])=>blocoCategoria(n,g)).join('')}
    ${texto.length||vazias.length?`<h3 style="margin:22px 0 8px">Famílias sem lista de crianças</h3><p class="sub" style="margin:0 0 8px">Não entram na conta acima. Confira o que está anotado.</p><div class="card">${[...texto,...vazias].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b><div class="sub">${esc(anotado(f))||'nada anotado'}</div></div></div>`).join('')}</div>`:''}`;
 }
 function telaSeparacao(){
@@ -509,6 +522,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.aba){aba=t.dataset.aba;editando=false;render();return}
   if(t.dataset.momento){momento=t.dataset.momento;soFalta=false;editando=false;render();return}
   if(t.dataset.verPend!==undefined){verPend=!verPend;render();return}
+  if(t.dataset.cat){catSel=t.dataset.cat;render();return}
   if(t.dataset.soFalta!==undefined){soFalta=!soFalta;render();return}
   if(t.dataset.copiarCompras!==undefined){copiar(listaCompras(),'Lista copiada.');return}
   if(t.dataset.etiquetas!==undefined){imprimirEtiquetas();return}
