@@ -61,7 +61,11 @@ const falhou=e=>{console.error(e);toast(e?.code==='permission-denied'?'Sem permi
 const transp=p=>p.transporte==='carro'?`<span class="chip c-carro">🚗 carro${p.vagas?` · ${p.vagas} vagas`:''}</span>`:p.transporte==='carona'?`<span class="chip c-carona">precisa de carona</span>`:p.transporte==='proprio'?`<span class="chip c-neutro">vai por conta</span>`:'';
 const casaSvg=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect width="160" height="120" fill="var(--verde-claro)"/><path d="M40 92V58l40-28 40 28v34" fill="none" stroke="var(--verde)" stroke-width="5" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="26" fill="none" stroke="var(--verde)" stroke-width="4"/></svg>`;
 // crianças: uma linha por criança (nome, idade, menino/menina, brinquedo pedido)
-const nCestas=f=>Math.max(0,+(f?.cestas??1)||0),cestaTxt=f=>nCestas(f)===1?'1 cesta básica':nCestas(f)+' cestas básicas';
+// cestas combinadas (Natal 2026): vale enquanto a ficha da família não tiver o campo "Cestas básicas" preenchido
+const CESTAS_2026=[['Naria',1],['Valda',2],['Maria',1],['Leila',3],['Janiele',1],['Celita',1],['Yesenia',2],['Ryan',2],['Gabryella',5],['Rosilane',1],['Raiane',2],['Emily',1],['Silvany',2],['Lucivania',3],['Nadia',2],['Maria José',3],['Socorro',2],['Danielle',2],['Eunice',1],['Rayara',4],['Vencerlina',3],['Andreza',1],['Maria Ribamar',2],['Claudilene',2],['Janaina',2],['Luziane',1],['Conceição',1]];
+const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const cestasCombinadas=f=>{const n=+(String(f?.nome||'').match(/(\d+)\s*$/)||[])[1],c=CESTAS_2026[n-1];return c&&norm(f.resp).startsWith(norm(c[0]))?c[1]:undefined};
+const nCestas=f=>Math.max(0,+(f?.cestas??cestasCombinadas(f)??1)||0),cestaTxt=f=>nCestas(f)===1?'1 cesta básica':nCestas(f)+' cestas básicas';
 const kidsDe=x=>Array.isArray(x?.kids)?x.kids:[];
 const kidTxt=k=>`${k.nome||(k.sexo==='menina'?'Menina':k.sexo==='menino'?'Menino':'Criança')}${k.idade||k.idade===0?`, ${+k.idade===0?'menos de 1 ano':+k.idade===1?'1 ano':k.idade+' anos'}`:''}${k.brinquedo?` (${k.brinquedo})`:''}`;
 const resumoKids=ks=>ks.length?`${ks.length} ${ks.length>1?'crianças':'criança'}: ${ks.map(kidTxt).join('; ')}`:'';
@@ -457,7 +461,7 @@ function formFamilia(f={}){
    <label class="f">Responsável (quem recebe)<input id="ff-resp" value="${esc(f.resp||'')}"></label>
    <label class="f">WhatsApp do responsável<input id="ff-zap" inputmode="tel" value="${esc(f.zap||'')}" placeholder="61 9 0000-0000"></label>
    <label class="f">Pessoas na casa<input id="ff-pes" type="number" min="1" value="${f.pessoas||''}"></label>
-   <label class="f">Cestas básicas<input id="ff-cestas" type="number" min="0" value="${f.cestas??1}"></label>
+   <label class="f">Cestas básicas<input id="ff-cestas" type="number" min="0" value="${f.cestas??(f.id?nCestas(f):1)}"></label>
    ${kidsEditor('ff-kids',kidsDe(f),f.criancas)}
    <label class="f full">Quem passou o contato (opcional)<input id="ff-ind" value="${esc(f.indicacao||'')}" placeholder="ex.: A Conceição"></label>
    <label class="f full">Endereço<input id="ff-end" value="${esc(f.end||'')}" placeholder="Quadra, conjunto, casa · setor"></label>
