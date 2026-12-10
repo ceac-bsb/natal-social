@@ -61,6 +61,7 @@ const falhou=e=>{console.error(e);toast(e?.code==='permission-denied'?'Sem permi
 const transp=p=>p.transporte==='carro'?`<span class="chip c-carro">🚗 carro${p.vagas?` · ${p.vagas} vagas`:''}</span>`:p.transporte==='carona'?`<span class="chip c-carona">precisa de carona</span>`:p.transporte==='proprio'?`<span class="chip c-neutro">vai por conta</span>`:'';
 const casaSvg=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect width="160" height="120" fill="var(--verde-claro)"/><path d="M40 92V58l40-28 40 28v34" fill="none" stroke="var(--verde)" stroke-width="5" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="26" fill="none" stroke="var(--verde)" stroke-width="4"/></svg>`;
 // crianças: uma linha por criança (nome, idade, menino/menina, brinquedo pedido)
+const nCestas=f=>Math.max(0,+(f?.cestas??1)||0),cestaTxt=f=>nCestas(f)===1?'1 cesta básica':nCestas(f)+' cestas básicas';
 const kidsDe=x=>Array.isArray(x?.kids)?x.kids:[];
 const kidTxt=k=>`${k.nome||(k.sexo==='menina'?'Menina':k.sexo==='menino'?'Menino':'Criança')}${k.idade||k.idade===0?`, ${+k.idade===0?'menos de 1 ano':+k.idade===1?'1 ano':k.idade+' anos'}`:''}${k.brinquedo?` (${k.brinquedo})`:''}`;
 const resumoKids=ks=>ks.length?`${ks.length} ${ks.length>1?'crianças':'criança'}: ${ks.map(kidTxt).join('; ')}`:'';
@@ -339,7 +340,7 @@ function presentes(f){
     return {f,k,key,quem:`${k.nome||'Criança'}${k.idade||k.idade===0?`, ${+k.idade===0?'menos de 1 ano':+k.idade===1?'1 ano':k.idade+' anos'}`:''}`,pede:k.brinquedo||''}});
 }
 const feito=(f,etapa,key)=>!!f.natal?.[etapa]?.[key];
-const pronta=f=>feito(f,'pacote','cesta')&&presentes(f).every(p=>feito(f,'pacote',p.key));
+const pronta=f=>(nCestas(f)===0||feito(f,'pacote','cesta'))&&presentes(f).every(p=>feito(f,'pacote',p.key));
 const marca=(f,etapa,key,titulo,sub,extra='')=>`<label class="item ${feito(f,etapa,key)?'ok':''}"><input type="checkbox" data-natal="${etapa}" data-fam="${f.id}" data-key="${esc(key)}" ${feito(f,etapa,key)?'checked':''}><span><b>${titulo}</b><span class="sub">${sub}</span></span>${extra}</label>`;
 const soTexto=f=>!kidsDe(f).length&&!semCrianca(f)&&(f.criancas||f.pedidos);
 const anotado=f=>[kidsDe(f).length?'':f.criancas,f.pedidos].filter(Boolean).join(' · ');
@@ -375,7 +376,7 @@ const porCategoria=its=>[...CATEGORIAS.map(c=>c[0]),'Outros','Sem pedido'].map(n
 const detalhe=p=>`${p.quem}${p.k.sexo?' · '+p.k.sexo:''} · ${p.f.nome}${/\bou\b/i.test(p.pede)?' · pediu um ou outro':''}`;
 function listaCompras(){
   const todos=famsNatal().flatMap(presentes),falta=itens(todos).filter(x=>!feito(x.f,'compra',x.chave));
-  return `Natal Social · compras\n\nCestas básicas: ${S.familias.length}\nCrianças ainda sem nada comprado: ${todos.filter(p=>!comprado(p)).length}\n`+porCategoria(falta).map(([n,g])=>`\n${n.toUpperCase()} (${g.length})\n${g.map(p=>`☐ ${p.pede||'escolher pela idade'} · ${detalhe(p)}`).join('\n')}\n`).join('');
+  return `Natal Social · compras\n\nCestas básicas: ${S.familias.reduce((a,f)=>a+nCestas(f),0)}\nCrianças ainda sem nada comprado: ${todos.filter(p=>!comprado(p)).length}\n`+porCategoria(falta).map(([n,g])=>`\n${n.toUpperCase()} (${g.length})\n${g.map(p=>`☐ ${p.pede||'escolher pela idade'} · ${detalhe(p)}`).join('\n')}\n`).join('');
 }
 // dentro de Brinquedos, junta por tipo (o que aparece primeiro no pedido) pra comprar de uma vez
 const TIPOS=[['Bonecas e bonecos',/bonec|reborn/i],['Carrinhos',/carrinho|carro/i],['Bolas',/\bbola\b/i],['Bicicletas',/bicicleta/i],['Patins, patinete e hoverboard',/patins|patinete|hoverboard/i],['Motos',/\bmoto\b/i],['Lego e blocos',/lego/i],['Jogos',/jogo/i],['Tablets',/tablet/i]];
@@ -392,7 +393,7 @@ function blocoCategoria(n,g){
 function telaCompras(){
   const todos=famsNatal().flatMap(presentes),ok=todos.filter(comprado).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f)&&!semCrianca(f));
   const cats=porCategoria(itens(todos)),sel=cats.some(c=>c[0]===catSel)?catSel:'Tudo';
-  return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${S.familias.length}</b><em>uma por família</em></div><div class="card kpi"><small>Crianças com presente</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
+  return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${S.familias.reduce((a,f)=>a+nCestas(f),0)}</b><em>soma das famílias</em></div><div class="card kpi"><small>Crianças com presente</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
    <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
    <p class="sub">Quem pediu mais de uma coisa aparece em cada categoria. Marque só o que comprar.</p>
    <div class="acoes" role="group" aria-label="Categoria">${[...cats,['Tudo',itens(todos)]].map(([n,g])=>`<button type="button" data-cat="${n}" class="btn peq ${sel===n?'pri':''}" aria-pressed="${sel===n}">${n} (${g.length})</button>`).join('')}</div>
@@ -404,7 +405,7 @@ function telaSeparacao(){
   return `<div class="card kpi"><small>Famílias prontas</small><b>${prontas} de ${fs.length}</b><div class="barra"><i style="width:${fs.length?prontas/fs.length*100:0}%"></i></div></div>
    <div class="acoes"><button class="btn pri" data-etiquetas>Imprimir etiquetas</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar todas':'Mostrar só as que faltam'}</button></div>
    <div class="grade" style="margin-top:14px">${fs.filter(f=>!soFalta||!pronta(f)).map(f=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>${esc(f.nome)}</h3>${pronta(f)?'<span class="chip c-ok">pronta</span>':''}</div><div class="sub">${esc(f.resp)}</div>
-     ${chipPend(f)}${marca(f,'pacote','cesta','Cesta básica',+f.pessoas?`${+f.pessoas} pessoas na casa`:'')}
+     ${chipPend(f)}${nCestas(f)?marca(f,'pacote','cesta',cestaTxt(f),+f.pessoas?`${+f.pessoas} pessoas na casa`:''):''}
      ${presentes(f).map(p=>marca(f,'pacote',p.key,p.pede?esc(p.pede):'Presente (sem pedido)',esc(p.quem),comprado(p)?'':'<span class="chip c-pend">não comprado</span>')).join('')}
      ${anotado(f)?`<div class="aviso">${esc(anotado(f))}</div>`:''}</div>`).join('')||'<p class="vazio">Tudo separado.</p>'}</div>`;
 }
@@ -416,11 +417,11 @@ function telaEntrega(){
    <h3 style="margin:26px 0 10px">Fichas das casas</h3><div class="grade">${fs.map(f=>{const g=grupoDaFam(f,ENTREGA),z=digitos(f.zap);return `<div class="card casa-ficha"><div class="foto-casa">${fachada(f)}</div><div class="sub" style="font-weight:700;margin-top:12px">${esc(f.nome)}</div><div class="quem">${esc(f.resp)||'Responsável sem nome'}</div>${chipPend(f)}
      <div class="sub">${z?fone(z):'sem número'}</div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
      <div class="acoes">${z?`<a class="btn peq" href="tel:+55${z}">Ligar</a><a class="btn peq" href="${zap(z,msgFamilia(f))}" target="_blank" rel="noopener">WhatsApp</a>`:''}${f.mapa?`<a class="btn peq pri" href="${esc(f.mapa)}" target="_blank" rel="noopener">📍 Mapa</a>`:'<span class="chip c-pend">sem localização</span>'}</div>
-     <div class="levar"><b>Levar</b><ul><li>Cesta básica</li>${presentes(f).map(p=>`<li><strong>${esc(p.pede)||'presente (sem pedido)'}</strong> · ${esc(p.quem)}</li>`).join('')}${anotado(f)?`<li>${esc(anotado(f))}</li>`:''}</ul></div>
+     <div class="levar"><b>Levar</b><ul><li>${cestaTxt(f)}</li>${presentes(f).map(p=>`<li><strong>${esc(p.pede)||'presente (sem pedido)'}</strong> · ${esc(p.quem)}</li>`).join('')}${anotado(f)?`<li>${esc(anotado(f))}</li>`:''}</ul></div>
      <label class="f" style="margin-top:10px">Grupo<select data-grupo-fam="${f.id}" data-dia="${ENTREGA}"><option value="">sem grupo</option>${gs.map(x=>`<option value="${x.id}" ${g?.id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label></div>`}).join('')}</div>`;
 }
 function imprimirEtiquetas(){
-  const et=famsNatal().flatMap(f=>[{f,t:'Cesta básica',s:f.resp},...presentes(f).map(p=>({f,t:p.quem,s:p.pede||'presente'}))]);
+  const et=famsNatal().flatMap(f=>[{f,t:cestaTxt(f),s:f.resp},...presentes(f).map(p=>({f,t:p.quem,s:p.pede||'presente'}))]);
   $('#etiquetas').innerHTML=et.map(e=>`<div class="etiqueta"><b>${esc(e.f.nome)}</b><strong>${esc(e.t)}</strong><span>${esc(e.s)}</span></div>`).join('');
   print();
 }
@@ -456,6 +457,7 @@ function formFamilia(f={}){
    <label class="f">Responsável (quem recebe)<input id="ff-resp" value="${esc(f.resp||'')}"></label>
    <label class="f">WhatsApp do responsável<input id="ff-zap" inputmode="tel" value="${esc(f.zap||'')}" placeholder="61 9 0000-0000"></label>
    <label class="f">Pessoas na casa<input id="ff-pes" type="number" min="1" value="${f.pessoas||''}"></label>
+   <label class="f">Cestas básicas<input id="ff-cestas" type="number" min="0" value="${f.cestas??1}"></label>
    ${kidsEditor('ff-kids',kidsDe(f),f.criancas)}
    <label class="f full">Quem passou o contato (opcional)<input id="ff-ind" value="${esc(f.indicacao||'')}" placeholder="ex.: A Conceição"></label>
    <label class="f full">Endereço<input id="ff-end" value="${esc(f.end||'')}" placeholder="Quadra, conjunto, casa · setor"></label>
@@ -571,7 +573,7 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,btn=f.querySelector('[type=submit]');btn&&(btn.disabled=true);
   try{
     if(f.id==='f-familia'){
-      const d={nome:$('#ff-nome').value.trim()||'Família sem nome',resp:$('#ff-resp').value.trim(),zap:digitos($('#ff-zap').value),pessoas:+$('#ff-pes').value||0,kids:lerKids('ff-kids'),end:$('#ff-end').value.trim(),indicacao:$('#ff-ind').value.trim(),obs:$('#ff-obs').value.trim(),mapa:$('#ff-mapa').value.trim(),pedidos:$('#ff-ped').value.trim(),status:$('#ff-st').value};
+      const d={nome:$('#ff-nome').value.trim()||'Família sem nome',resp:$('#ff-resp').value.trim(),zap:digitos($('#ff-zap').value),pessoas:+$('#ff-pes').value||0,cestas:Math.max(0,parseInt($('#ff-cestas').value)||0),kids:lerKids('ff-kids'),end:$('#ff-end').value.trim(),indicacao:$('#ff-ind').value.trim(),obs:$('#ff-obs').value.trim(),mapa:$('#ff-mapa').value.trim(),pedidos:$('#ff-ped').value.trim(),status:$('#ff-st').value};
       d.criancas=resumoKids(d.kids)||(f.dataset.id?fam(f.dataset.id)?.criancas||'':'');
       if($('#ff-foto').dataset.foto)d.foto=$('#ff-foto').dataset.foto;
       if(f.dataset.id){await updateDoc(doc(db,'familias',f.dataset.id),d);Object.assign(fam(f.dataset.id),d);await syncLinks(g=>(g.familias||[]).includes(f.dataset.id))}
