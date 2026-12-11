@@ -334,6 +334,14 @@ function cardFamilia(f){
    <dl class="kv"><dt>Responsável</dt><dd>${esc(f.resp)} · ${fone(f.zap)}</dd>${a?`<dt>Agendamento</dt><dd>${dia(a.data)}, ${hora(a.hora)}${gr?` · ${esc(gr.nome)}`:''}</dd>`:''}${f.obs?`<dt>Observação</dt><dd>${esc(f.obs)}</dd>`:''}<dt>Na casa</dt><dd>${+f.pessoas||'?'} pessoas</dd><dt>Crianças${kidsDe(f).length?` (${kidsDe(f).length})`:''}</dt><dd>${kidsHtml(f)}</dd><dt>Pedidos</dt><dd>${esc(f.pedidos)||'—'}</dd>${ult?`<dt>Última visita</dt><dd>${dia(ult.data)} · ${esc(String(ult.relatorios[f.id].texto||'').slice(0,90))}</dd>`:''}</dl>
    <div class="acoes">${f.mapa?`<a class="btn peq" href="${esc(f.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:''}${agendar}<button class="btn peq" data-edit-fam="${f.id}">Editar</button></div><div id="ef-${f.id}"></div></div>`;
 }
+// voluntários do dia 12 que ainda não estão em nenhum grupo
+function semGrupoHtml(d){
+  const gs=gruposDo(d),em=new Set(gs.flatMap(g=>g.membros||[]));
+  const vs=S.voluntarios.filter(p=>(p.sabados||[]).includes(d)&&!em.has('v:'+p.id)).sort((a,b)=>(b.aprovado-a.aprovado)||(a.nome||'').localeCompare(b.nome||'','pt'));
+  const total=S.voluntarios.filter(p=>(p.sabados||[]).includes(d)).length;
+  const opts=gs.map(g=>`<option value="${g.id}">${esc(g.nome)}${pessoa(g.lider)?' · '+esc(primeiro(pessoa(g.lider).nome)):''}</option>`).join('');
+  return `<div class="card" style="margin-top:14px"><b>Voluntários sem grupo (${vs.length} de ${total})</b>${vs.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b>${p.aprovado?'':' <span class="chip c-pend">aguardando aprovação</span>'}<div class="sub">${fone(p.whatsapp)}</div><div class="pessoas">${transp(p)}</div></div>${p.aprovado&&gs.length?`<div class="dia-ctl"><select aria-label="Colocar ${esc(p.nome)} num grupo" data-add-membro="v:${p.id}" data-dia="${d}"><option value="">Colocar num grupo…</option>${opts}</select></div>`:''}</div>`).join('')||'<p class="vazio">✓ Todos os voluntários do dia já estão em algum grupo.</p>'}</div>`;
+}
 function blocoDia(d){
   const fs=famsDia(d),gs=gruposDo(d),passou=d<hoje(),livres=S.familias.filter(f=>f.status!=='entregue'&&!agendaDe(f)&&!fs.includes(f)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));
   return `<section><h3 style="margin:24px 0 10px">Sábado ${dia(d)}${d===ENTREGA?' · entrega':''}${fs.length?` <span class="sub">· ${fs.length} ${fs.length>1?'famílias':'família'}</span>`:''}</h3>
@@ -341,6 +349,7 @@ function blocoDia(d){
     <div class="dia-ctl"><input type="time" aria-label="Chegada na casa" data-hora-fam="${f.id}" data-dia="${d}" value="${a?.hora||''}" ${passou?'disabled':''}><select aria-label="Grupo" data-grupo-fam="${f.id}" data-dia="${d}" ${passou?'disabled':''}><option value="">sem grupo</option>${gs.map(x=>`<option value="${x.id}" ${g?.id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div></div>`}).join('')||'<p class="vazio">Nenhuma família designada ainda.</p>'}
     ${passou?'':`<label class="f" style="margin-top:12px">Designar família para este sábado<select data-designar="${d}"><option value="">Escolha a família…</option>${livres.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></label>`}</div>
    ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
+   ${d===ENTREGA?semGrupoHtml(d):''}
    ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}`}</section>`;
 }
 function cardGrupo(g){
@@ -635,6 +644,7 @@ document.addEventListener('change',async e=>{
   if(ds.natal){const el=e.target;updateDoc(doc(db,'familias',ds.fam),new FieldPath('natal',ds.natal,ds.key),el.checked).catch(err=>{el.checked=!el.checked;falhou(err)});return}
   if(ds.designar&&e.target.value){const fa=fam(e.target.value);salvarAgenda(fa,{data:ds.designar,hora:'10:00',estado:'confirmada'}).then(()=>toast(`${fa.nome} designada para ${dia(ds.designar)}. Ajuste o horário e o grupo.`)).catch(falhou)}
   if(ds.horaFam){const fa=fam(ds.horaFam),a=fa.agenda?.data===ds.dia?fa.agenda:{data:ds.dia,estado:'confirmada'};salvarAgenda(fa,{...a,hora:e.target.value}).then(()=>toast('Horário salvo.')).catch(falhou)}
+  if(ds.addMembro&&e.target.value){const g=S.visitas.find(x=>x.id===e.target.value);if(g&&!(g.membros||[]).includes(ds.addMembro)){const m=[...(g.membros||[]),ds.addMembro];updateDoc(doc(db,'visitas',g.id),{membros:m}).then(async()=>{g.membros=m;g.tokensPessoa=tokensDe(g);await updateDoc(doc(db,'visitas',g.id),{tokensPessoa:g.tokensPessoa});await syncLinks(x=>x.id===g.id);toast(`${primeiro(pessoa(ds.addMembro)?.nome)} entrou no ${g.nome}.`);render()}).catch(falhou)}}
   if(ds.grupoFam)moverFam(ds.grupoFam,ds.dia,e.target.value).then(()=>{toast(e.target.value?'Família colocada no grupo.':'Família tirada do grupo.');render()}).catch(falhou);
   if(e.target.id==='ff-foto'&&e.target.files[0]){try{const d=await comprimir(e.target.files[0]);e.target.dataset.foto=d;$('#ff-prev').src=d;$('#ff-prev').hidden=false}catch{toast('Não deu para ler essa foto.')}}
   if(e.target.dataset.tes!==undefined){const eq=S.acesso.equipe.map((c,i)=>i==e.target.dataset.tes?{...c,tes:e.target.checked}:c);salvarAcesso(eq).then(()=>toast('Acesso atualizado.')).catch(falhou)}
