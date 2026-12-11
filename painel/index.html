@@ -98,10 +98,10 @@ const podeNoDia=(p,d)=>!d||d===ENTREGA||(p.sabados||[]).includes(d);
 const participantes=d=>[...S.acesso.equipe.map(c=>({k:'c:'+c.email.toLowerCase(),nome:c.nome,zap:c.zap,coord:true})),...S.voluntarios.filter(p=>p.aprovado&&podeNoDia(p,d)).map(p=>({k:'v:'+p.id,nome:p.nome,zap:p.whatsapp,transporte:p.transporte,vagas:+p.vagas||0}))];
 const pessoa=k=>participantes().find(p=>p.k===k);
 const horaNo=(f,d)=>f.agenda?.data===d?f.agenda.hora||'':'';
-const famsDo=g=>(g.familias||[]).map(fam).filter(Boolean).sort((a,b)=>horaNo(a,g.data).localeCompare(horaNo(b,g.data)));
+const famsDo=g=>(g.familias||[]).map(fam).filter(Boolean).sort((a,b)=>horaNo(a,g.data).localeCompare(horaNo(b,g.data))||porNome(a,b));
 const gruposDo=d=>S.visitas.filter(g=>g.data===d).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));
 const grupoDaFam=(f,d)=>S.visitas.find(g=>g.data===d&&(g.familias||[]).includes(f.id));
-const famsDia=d=>S.familias.filter(f=>f.agenda?.data===d||grupoDaFam(f,d)).sort((a,b)=>horaNo(a,d).localeCompare(horaNo(b,d))||(a.nome||'').localeCompare(b.nome||''));
+const famsDia=d=>S.familias.filter(f=>f.agenda?.data===d||grupoDaFam(f,d)).sort(porNome);
 // saída: com local próprio (Clube 700) o encontro vira "encontro final"; grupos antigos seguem como eram
 const saidaTxt=g=>`${g.saida} · ${g.saidaLocal||g.encontro}`;
 const finalTxt=g=>g.saidaLocal&&g.encontro?`\nEncontro final: ${g.encontro}`:'';
