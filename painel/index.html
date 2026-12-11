@@ -114,7 +114,7 @@ const gruposDo=d=>S.visitas.filter(g=>g.data===d).sort((a,b)=>(a.nome||'').local
 const grupoDaFam=(f,d)=>S.visitas.find(g=>g.data===d&&(g.familias||[]).includes(f.id));
 const famsDia=d=>S.familias.filter(f=>f.agenda?.data===d||grupoDaFam(f,d)).sort(porNome);
 // saída: com local próprio (Clube 700) o encontro vira "encontro final"; grupos antigos seguem como eram
-const saidaTxt=g=>`${g.saida} · ${g.saidaLocal||g.encontro}`;
+const saidaTxt=g=>`${hora(g.saida)} · ${g.saidaLocal||g.encontro}`;
 const finalTxt=g=>g.saidaLocal&&g.encontro?`\nEncontro final: ${g.encontro}`:'';
 const roteiroTxt=g=>famsDo(g).map((f,i)=>`${i+1}. ${hora(horaNo(f,g.data))||'horário a combinar'} · ${f.nome}${f.end?` · ${f.end}`:''}`).join('\n');
 const fachada=f=>f?.foto?`<img src="${f.foto}" alt="Fachada da casa da ${esc(f.nome)}">`:casaSvg;
@@ -208,11 +208,11 @@ function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPess
 const diaTxt=d=>{const n=(new Date(d+'T12:00')-new Date(hoje()+'T12:00'))/864e5;return n===0?`hoje (sábado, ${dia(d)})`:n===1?`amanhã (sábado, ${dia(d)})`:`no sábado, ${dia(d)}`};
 function msgLider(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nLogo de manhã no sábado, entre em contato com cada família para confirmar a visita. Os botões estão no link.\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
+  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nConcentração: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nLogo de manhã no sábado, entre em contato com cada família para confirmar a visita. Os botões estão no link.\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
 }
 function textoGrupo(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `🎄 ${g.nome} · ${TIPO[tipo(g)]} · Natal Social · sábado ${dia(g.data)}\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nLíder: ${pessoa(g.lider)?.nome||'—'}\nVão: ${eq.map(p=>p.nome).join(', ')||'—'}\n\nFamílias:\n${roteiroTxt(g)}\n\nMapa, fotos das casas e contatos:\n${urlVisita(g)}`;
+  return `🎄 ${g.nome} · ${TIPO[tipo(g)]} · Natal Social · sábado ${dia(g.data)}\nConcentração: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nLíder: ${pessoa(g.lider)?.nome||'—'}\nVão: ${eq.map(p=>p.nome).join(', ')||'—'}\n\nFamílias:\n${roteiroTxt(g)}\n\nMapa, fotos das casas e contatos:\n${urlVisita(g)}`;
 }
 
 // ---------- telas ----------
