@@ -628,7 +628,6 @@ document.addEventListener('click',async e=>{
     render();return}
   if(t.dataset.gerarPessoas){const g=S.visitas.find(x=>x.id===t.dataset.gerarPessoas);g.tokensPessoa=tokensDe(g);await updateDoc(doc(db,'visitas',g.id),{tokensPessoa:g.tokensPessoa}).catch(falhou);await syncLinks(x=>x.id===g.id);toast('Links das pessoas prontos.');render();return}
   if(t.dataset.msgPessoa){const [id,k]=t.dataset.msgPessoa.split('|'),g=S.visitas.find(x=>x.id===id);copiar(msgPessoa(g,pessoa(k)),'Mensagem copiada.');return}
-  if(t.dataset.delFoto){const [gid,fid]=t.dataset.delFoto.split('|'),g=S.visitas.find(x=>x.id===gid);return apagar(()=>updateDoc(doc(db,'andamento',g.tokenLider),new FieldPath('familias',fid,'foto'),deleteField()),'Foto removida.')}
   if(t.dataset.msgLider){copiar(msgLider(S.visitas.find(g=>g.id===t.dataset.msgLider)),'Mensagem do líder copiada.');return}
   if(t.dataset.grupo){copiar(textoGrupo(S.visitas.find(v=>v.id===t.dataset.grupo)),'Mensagem copiada. Cole onde quiser.');return}
   if(t.dataset.aprovar){updateDoc(doc(db,'voluntarios',t.dataset.aprovar),{aprovado:true}).then(()=>toast('Aprovado. Agora ele pode entrar num grupo.')).catch(falhou);return}
@@ -637,6 +636,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='ff-gps'){if(!navigator.geolocation){toast('Este aparelho não dá a localização.');return}toast('Pegando a localização…');navigator.geolocation.getCurrentPosition(p=>{$('#ff-mapa').value=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;toast('Localização da casa salva no campo.')},()=>toast('Não deu para pegar a localização. Libere o acesso no navegador.'),{enableHighAccuracy:true,timeout:15000});return}
   // apagar: pede um segundo toque no mesmo botão
   const apagar=async(fn,msg)=>{if(t.dataset.certeza){await fn().then(()=>{toast(msg);fechar()}).catch(falhou)}else{t.dataset.certeza=1;t.textContent='Toque de novo para confirmar';setTimeout(()=>{delete t.dataset.certeza},4000)}};
+  if(t.dataset.delFoto){const [gid,fid]=t.dataset.delFoto.split('|'),g=S.visitas.find(x=>x.id===gid);return apagar(()=>updateDoc(doc(db,'andamento',g.tokenLider),new FieldPath('familias',fid,'foto'),deleteField()),'Foto removida.')}
   if(t.dataset.delVol)return apagar(()=>deleteDoc(doc(db,'voluntarios',t.dataset.delVol)),'Voluntário removido.');
   if(t.dataset.delDoacao)return apagar(()=>deleteDoc(doc(db,'doacoes',t.dataset.delDoacao)),'Lançamento apagado.');
   if(t.dataset.delFam)return apagar(()=>deleteDoc(doc(db,'familias',t.dataset.delFam)),'Família apagada.');
