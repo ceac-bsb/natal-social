@@ -40,9 +40,9 @@ function pessoaView(v){
   const mapa=(m,l)=>esc(m||'https://maps.google.com/?q='+encodeURIComponent(l+' Brasília'));
   $('#app').innerHTML=`
    <div class="hero"><small>${esc(v.grupo)||'Seu grupo'} · Natal Social 2026</small><h1>Oi, ${esc(nome)}!</h1><p>Sábado, ${dia(v.data)} · ${ent?'entrega de Natal':'visita'} às famílias</p>
-    <div class="horarios"><div><b>${esc(hora(v.saida))}</b><span>concentração</span></div><div><b>${esc(hora(v.retorno))}</b><span>retorno previsto</span></div></div></div>
+    <div class="horarios"><div><b>${esc(hora(v.saida))}</b><span>concentração</span></div>${v.saidaPrevista?`<div><b>${esc(hora(v.saidaPrevista))}</b><span>saída prevista</span></div>`:''}<div><b>${esc(hora(v.retorno))}</b><span>retorno previsto</span></div></div></div>
    <div class="card bloco"><div class="sub" style="font-weight:700">Concentração · ${esc(hora(v.saida))}</div><h3 style="margin-top:2px">${esc(v.saidaLocal)}</h3>
-    <p class="sub" style="margin:6px 0 0">Chegue um pouco antes: o grupo sai daqui junto.</p>
+    <p class="sub" style="margin:6px 0 0">${v.saidaPrevista?`O grupo sai daqui às ${esc(hora(v.saidaPrevista))}.`:'O grupo sai daqui junto.'}</p>
     <a class="zap sec" href="${mapa(v.saidaMapa,v.saidaLocal)}" target="_blank" rel="noopener">📍 Como chegar (Google Maps)</a></div>
    <div class="card bloco"><div class="sub" style="font-weight:700">Encontro final</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>
     <p class="sub" style="margin:6px 0 0">Quando terminar as casas, todos os grupos se encontram aqui para a foto e um lanche.</p>
@@ -92,12 +92,12 @@ async function carregar(){
 ${botoes(f,vf)}</div>`};
   $('#app').innerHTML=`
    <div class="hero"><small>${lider?'Seu link de líder · ':''}${esc(v.grupo)||(ent?'Entrega de Natal':'Visita de reconhecimento')} · Natal Social 2026</small><h1>Sábado, ${dia(v.data)}</h1><p>${fs.length} ${fs.length===1?'família':'famílias'} · ${ent?'entrega de Natal':'visita de reconhecimento'}</p>
-    <div class="horarios"><div><b>${esc(v.saida)}</b><span>concentração</span></div><div><b>${esc(v.retorno)}</b><span>retorno previsto</span></div><div><b>${eq.length+1}</b><span>pessoas</span></div></div></div>
+    <div class="horarios"><div><b>${esc(hora(v.saida))}</b><span>concentração</span></div>${v.saidaPrevista?`<div><b>${esc(hora(v.saidaPrevista))}</b><span>saída prevista</span></div>`:''}<div><b>${esc(hora(v.retorno))}</b><span>retorno previsto</span></div></div></div>
    ${lider?`<div class="card bloco"><div class="sub" style="font-weight:700">1. Avise a sua equipe</div><p class="sub" style="margin:4px 0 10px">Cada botão abre o WhatsApp com as famílias, os endereços e o pedido para confirmar.</p>
     ${eq.map(p=>p.zap?`<a class="zap sec" href="${zap(p.zap,msgEquipe(v,p))}" target="_blank" rel="noopener">Avisar ${esc(primeiro(p.nome))}</a>`:`<p class="sub">${esc(p.nome)}: sem WhatsApp no cadastro</p>`).join('')||'<p class="sub">Ninguém na equipe ainda. Fale com a coordenação.</p>'}
     <button class="zap sec" type="button" id="copiar-equipe">Copiar a mensagem para um grupo</button></div>
     <div class="card bloco"><div class="sub" style="font-weight:700">2. Fale com as famílias</div><p class="sub" style="margin:4px 0 0"><b>Logo de manhã no sábado, entre em contato com cada família para confirmar a visita.</b> Os botões estão em cada casa, abaixo: confirme a visita e, no caminho, avise que estão chegando.</p></div>`:''}
-   ${v.saidaLocal?`<div class="card bloco"><div class="sub" style="font-weight:700">Concentração · ${esc(hora(v.saida))}</div><h3 style="margin-top:2px">${esc(v.saidaLocal)}</h3>
+   ${v.saidaLocal?`<div class="card bloco"><div class="sub" style="font-weight:700">Concentração · ${esc(hora(v.saida))}</div><h3 style="margin-top:2px">${esc(v.saidaLocal)}</h3>${v.saidaPrevista?`<p class="sub" style="margin:6px 0 0">Saída prevista às ${esc(hora(v.saidaPrevista))}.</p>`:''}
     <a class="zap sec" href="${esc(v.saidaMapa||'https://maps.google.com/?q='+encodeURIComponent(v.saidaLocal+' Brasília'))}" target="_blank" rel="noopener">Abrir a concentração no mapa</a></div>`:''}
    <div class="card bloco"><div class="sub" style="font-weight:700">${v.saidaLocal?'Encontro final':'Ponto de encontro'}</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>
     <a class="zap sec" href="${esc(v.encontroMapa||'https://maps.google.com/?q='+encodeURIComponent(v.encontro+' Brasília'))}" target="_blank" rel="noopener">Abrir ${v.saidaLocal?'o encontro final':'o ponto de encontro'} no mapa</a></div>

@@ -109,6 +109,8 @@ const msgCaminho=(f,v)=>`Oi, ${primeiro(f.resp)||f.nome||''}! Aqui é do Natal S
 const podeNoDia=(p,d)=>!d||d===ENTREGA||(p.sabados||[]).includes(d);
 const participantes=d=>[...S.acesso.equipe.map(c=>({k:'c:'+c.email.toLowerCase(),nome:c.nome,zap:c.zap,coord:true})),...S.voluntarios.filter(p=>p.aprovado&&podeNoDia(p,d)).map(p=>({k:'v:'+p.id,nome:p.nome,zap:p.whatsapp,transporte:p.transporte,vagas:+p.vagas||0}))];
 const pessoa=k=>participantes().find(p=>p.k===k);
+const somaMin=(t,m)=>{if(!t)return '';const [h,mi]=t.split(':').map(Number),x=h*60+mi+m;return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+const saidaPrev=g=>g.saidaPrevista||somaMin(g.saida,30); // saída prevista: 30 min depois da concentração, se não for definida
 const horaNo=(f,d)=>f.agenda?.data===d?f.agenda.hora||'':'';
 const famsDo=g=>(g.familias||[]).map(fam).filter(Boolean).sort((a,b)=>horaNo(a,g.data).localeCompare(horaNo(b,g.data))||porNome(a,b));
 const gruposDo=d=>S.visitas.filter(g=>g.data===d).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{numeric:true}));
@@ -184,7 +186,7 @@ const famLink=(f,d)=>({id:f.id,nome:f.nome||'',resp:f.resp||'',indicacao:f.indic
 // link da equipe (sem telefones) e link do líder (com os botões de mensagem)
 function linkDoc(g,lider){
   const l=pessoa(g.lider)||{},eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||'',saidaMapa:g.saidaLocal?mapaOk(g.saidaMapa,CLUBE.mapa):(g.saidaMapa||''),retorno:g.retorno||'',encontro:g.encontro||'',encontroMapa:mapaOk(g.encontroMapa,g.encontro===PAROQUIA.nome?PAROQUIA.mapa:''),
+  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||'',saidaMapa:g.saidaLocal?mapaOk(g.saidaMapa,CLUBE.mapa):(g.saidaMapa||''),retorno:g.retorno||'',saidaPrevista:saidaPrev(g),encontro:g.encontro||'',encontroMapa:mapaOk(g.encontroMapa,g.encontro===PAROQUIA.nome?PAROQUIA.mapa:''),
     responsavel:{nome:l.nome||'',zap:digitos(l.zap)},
     equipe:eq.map(p=>({nome:p.nome||'',transporte:p.transporte||'',vagas:p.vagas||0,...(lider?{zap:digitos(p.zap)}:{})})),
     familias:famsDo(g).map(f=>famLink(f,g.data)),
@@ -198,7 +200,7 @@ const urlPessoa=(g,k)=>g.tokensPessoa?.[kp(k)]?`${SITE}visita/#${g.tokensPessoa[
 const semLider=g=>(g.membros||[]).filter(k=>k!==g.lider);
 function linkPessoa(g,p){
   const l=pessoa(g.lider)||{};
-  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:mapaOk(g.saidaMapa,CLUBE.mapa),retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:mapaOk(g.encontroMapa,PAROQUIA.mapa),responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
+  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:mapaOk(g.saidaMapa,CLUBE.mapa),retorno:g.retorno||'',saidaPrevista:saidaPrev(g),encontro:g.encontro||PAROQUIA.nome,encontroMapa:mapaOk(g.encontroMapa,PAROQUIA.mapa),responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
 }
 function msgPessoa(g,p){
   const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
@@ -483,7 +485,8 @@ function formGrupo(d,g={}){
    ${ent?`<label class="f">Local de saída<input id="g-saidaloc" value="${esc(g.saidaLocal??CLUBE.nome)}"></label>
    <label class="f">Link do mapa da saída<input id="g-saidamapa" value="${esc(mapaOk(g.saidaMapa,CLUBE.mapa))}" placeholder="link do Google Maps"></label>`:''}
    <label class="f ${ent?'full':''}">${ent?'Encontro final':'Ponto de encontro'}<input id="g-enc" value="${esc(g.encontro??(ent?PAROQUIA.nome:'Estacionamento do CEAC'))}"></label>
-   <label class="f">Horário de saída<input id="g-saida" type="time" value="${g.saida||'09:00'}"></label>
+   <label class="f">Concentração (horário)<input id="g-saida" type="time" value="${g.saida||'09:00'}"></label>
+   <label class="f">Saída prevista<input id="g-saidaprev" type="time" value="${saidaPrev(g.saida?g:{saida:'09:00'})}"></label>
    <label class="f">Retorno previsto<input id="g-ret" type="time" value="${g.retorno||'12:00'}"></label>
    <label class="f full">Link do mapa ${ent?'do encontro final':'do ponto de encontro'} (opcional)<input id="g-encmapa" value="${esc(mapaOk(g.encontroMapa,ent?PAROQUIA.mapa:''))}" placeholder="cole o link do Google Maps"></label>
    <div class="full"><button class="btn pri" type="submit">${g.id?'Salvar':'Criar grupo'}</button> <button class="btn" type="button" data-acao="fechar">Cancelar</button>${g.id?` <button class="btn perigo" type="button" data-del-grupo="${g.id}">Apagar grupo</button>`:''}</div></form>`;
@@ -673,7 +676,7 @@ document.addEventListener('submit',async e=>{
       const d=f.dataset.dia,old=S.visitas.find(x=>x.id===f.dataset.id),lider=$('#g-lider').value;
       const familias=[...f.querySelectorAll('[name=g-fam]:checked')].map(x=>x.value);
       const g={data:d,tipo:tipoDaData(d),nome:$('#g-nome').value.trim()||'Grupo',lider,membros:[...new Set([lider,...[...f.querySelectorAll('[name=g-membro]:checked')].map(x=>x.value)].filter(Boolean))],familias,
-        encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saidaLocal:$('#g-saidaloc')?.value.trim()||'',saidaMapa:$('#g-saidamapa')?.value.trim()||'',saida:$('#g-saida').value,retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
+        encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saidaLocal:$('#g-saidaloc')?.value.trim()||'',saidaMapa:$('#g-saidamapa')?.value.trim()||'',saida:$('#g-saida').value,saidaPrevista:$('#g-saidaprev').value||'',retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
       g.tokensPessoa=tokensDe({...g,tokensPessoa:old?.tokensPessoa});
       for(const o of gruposDo(d))if(o.id!==old?.id&&(o.familias||[]).some(id=>familias.includes(id))){const fl=o.familias.filter(id=>!familias.includes(id));await updateDoc(doc(db,'visitas',o.id),{familias:fl});o.familias=fl}
       if(old){await updateDoc(doc(db,'visitas',old.id),g);Object.assign(old,g)}else{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});if(!S.visitas.some(x=>x.id===r.id))S.visitas.push({id:r.id,...g,relatorios:{}})}
