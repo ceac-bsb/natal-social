@@ -342,7 +342,7 @@ function blocoDia(d){
     <div class="dia-ctl"><input type="time" aria-label="Chegada na casa" data-hora-fam="${f.id}" data-dia="${d}" value="${a?.hora||''}" ${passou?'disabled':''}><select aria-label="Grupo" data-grupo-fam="${f.id}" data-dia="${d}" ${passou?'disabled':''}><option value="">sem grupo</option>${gs.map(x=>`<option value="${x.id}" ${g?.id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div></div>`}).join('')||'<p class="vazio">Nenhuma família designada ainda.</p>'}
     ${passou?'':`<label class="f" style="margin-top:12px">Designar família para este sábado<select data-designar="${d}"><option value="">Escolha a família…</option>${livres.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></label>`}</div>
    ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
-   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>`}</section>`;
+   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}`}</section>`;
 }
 function cardGrupo(g){
   const l=pessoa(g.lider),eq=(g.membros||[]).map(pessoa).filter(Boolean),fs=famsDo(g),passou=g.data<=hoje();
@@ -448,7 +448,7 @@ function telaSeparacao(){
 function telaEntrega(){
   const fs=famsNatal(),gs=gruposDo(ENTREGA),comGrupo=fs.filter(f=>grupoDaFam(f,ENTREGA)).length;
   return `<p class="sub">${comGrupo} de ${fs.length} famílias em algum grupo. Crie o grupo, escolha o líder e as famílias, e mande o link pro líder: por ele saem as mensagens pra equipe e pras famílias.</p>
-   <div id="ng-${ENTREGA}"></div><button class="btn pri" data-novo-grupo="${ENTREGA}">+ Novo grupo de entrega</button>
+   <div id="ng-${ENTREGA}"></div><button class="btn pri" data-novo-grupo="${ENTREGA}">+ Novo grupo de entrega</button> <button class="btn" data-grupos-lideres>Criar os grupos dos líderes</button>
    ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
    <h3 style="margin:26px 0 10px">Fichas das casas</h3><div class="grade">${fs.map(f=>{const g=grupoDaFam(f,ENTREGA),z=digitos(f.zap);return `<div class="card casa-ficha"><div class="foto-casa">${fachada(f)}</div><div class="sub" style="font-weight:700;margin-top:12px">${esc(f.nome)}</div><div class="quem">${esc(f.resp)||'Responsável sem nome'}</div>${chipPend(f)}
      <div class="sub">${z?fone(z):'sem número'}</div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
@@ -531,6 +531,35 @@ async function comprimir(arq){
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL('image/jpeg',.72);
 }
 // a família fica em um grupo só por sábado; gid vazio tira de todos
+// líderes dos grupos do dia 12 (quem está com carro); o botão cria um grupo para cada um que ainda não tem
+const LIDERES_12=['Apolo','Arthur Neto','Davi Fontinelle','Giovani Maciel','Pedro Vinícius','Renato Vieira','Rodrigo Lôbo','Anderson Maciel'];
+function achaPessoa(q){
+  const qs=partesNome(q),ps=participantes(ENTREGA);
+  const todos=ps.filter(p=>{const n=partesNome(p.nome);return qs.every(t=>n.includes(t))});
+  const exato=todos.filter(p=>partesNome(p.nome).join(' ')===qs.join(' '));
+  return exato.length===1?[exato[0]]:todos;
+}
+async function criarGruposLideres(){
+  const achou=[],faltou=[],duvida=[],ja=[];
+  for(const q of LIDERES_12){
+    const r=achaPessoa(q);
+    if(!r.length){faltou.push(q);continue}
+    if(r.length>1){duvida.push(`${q} (${r.map(p=>p.nome).join(' ou ')})`);continue}
+    if(S.visitas.some(g=>g.data===ENTREGA&&g.lider===r[0].k)){ja.push(r[0].nome);continue}
+    achou.push(r[0]);
+  }
+  if(!achou.length){toast(ja.length?'Todos os líderes encontrados já têm grupo.':'Não achei nenhum dos líderes entre os aprovados.');if(faltou.length||duvida.length)alert('Não criei grupo para:\n'+[...faltou.map(n=>n+': não está entre coordenação ou voluntários aprovados'),...duvida].join('\n'));return}
+  const aviso=achou.filter(p=>!p.coord&&p.transporte!=='carro').map(p=>p.nome);
+  const msg=`Vou criar ${achou.length} ${achou.length===1?'grupo':'grupos'}, cada um com o líder:\n\n${achou.map(p=>'• '+p.nome).join('\n')}`+(faltou.length?`\n\nNão encontrei (cadastre ou aprove e clique de novo):\n${faltou.map(n=>'• '+n).join('\n')}`:'')+(duvida.length?`\n\nNome ambíguo:\n${duvida.map(n=>'• '+n).join('\n')}`:'')+(ja.length?`\n\nJá têm grupo: ${ja.join(', ')}`:'')+(aviso.length?`\n\nAtenção: no cadastro, ${aviso.join(', ')} ${aviso.length>1?'não marcaram':'não marcou'} carro.`:'')+'\n\nCriar?';
+  if(!confirm(msg))return;
+  let n=S.visitas.filter(g=>g.data===ENTREGA).length;
+  for(const p of achou){
+    n++;const g={data:ENTREGA,tipo:'entrega',nome:`Grupo ${n}`,lider:p.k,membros:[p.k],familias:[],encontro:PAROQUIA.nome,encontroMapa:PAROQUIA.mapa,saidaLocal:CLUBE.nome,saidaMapa:CLUBE.mapa,saida:'09:00',retorno:'12:00',token:token(),tokenLider:token(),tokensPessoa:{}};
+    try{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});if(!S.visitas.some(x=>x.id===r.id))S.visitas.push({id:r.id,...g,relatorios:{}})}catch(e){falhou(e);return}
+  }
+  await syncLinks(g=>g.data===ENTREGA);
+  toast(`${achou.length} ${achou.length===1?'grupo criado':'grupos criados'}. Agora escolha as famílias e a equipe de cada um.`);render();
+}
 async function moverFam(fid,d,gid){
   for(const g of gruposDo(d)){const tem=(g.familias||[]).includes(fid),quer=g.id===gid;if(tem!==quer){const fl=quer?[...(g.familias||[]),fid]:g.familias.filter(x=>x!==fid);await updateDoc(doc(db,'visitas',g.id),{familias:fl});g.familias=fl}}
   await syncLinks(g=>g.data===d);
@@ -576,6 +605,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.editFam){abrir('#ef-'+t.dataset.editFam,formFamilia(fam(t.dataset.editFam)));return}
   if(t.dataset.editGrupo){const g=S.visitas.find(x=>x.id===t.dataset.editGrupo);abrir('#eg-'+g.id,formGrupo(g.data,g));return}
   if(t.dataset.relatorio){abrir(`#rel-${t.dataset.relatorio}-${t.dataset.fam}`,formRelatorio(S.visitas.find(v=>v.id===t.dataset.relatorio),t.dataset.fam));return}
+  if(t.dataset.gruposLideres!==undefined){t.disabled=true;try{await criarGruposLideres()}finally{t.disabled=false}return}
   if(t.dataset.todasFam){const d=t.dataset.todasFam;t.disabled=true;t.textContent='Colocando…';let n=0;
     try{for(const f of S.familias){if(f.agenda?.data===d||foraDia12(f))continue;const antes=f.agenda,a={data:d,estado:'confirmada'};await updateDoc(doc(db,'familias',f.id),{agenda:a});f.agenda=a;n++;if(antes?.data&&antes.data>=hoje())await moverFam(f.id,antes.data,'')}
       await syncLinks(g=>g.data===d);toast(`${n} ${n===1?'família colocada':'famílias colocadas'} no sábado ${dia(d)}.`)}catch(e){falhou(e)}
