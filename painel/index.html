@@ -65,6 +65,17 @@ const casaSvg=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect
 const CESTAS_2026=[['Naria',1],['Valda',2],['Maria',1],['Leila',3],['Janiele',1],['Celita',1],['Yesenia',2],['Ryan',2],['Gabryella',5],['Rosilane',1],['Raiane',2],['Emily',1],['Silvany',2],['Lucivania',3],['Nadia',2],['Maria José',3],['Socorro',2],['Danielle',2],['Eunice',1],['Rayara',4],['Vencerlina',3],['Andreza',1],['Maria Ribamar',2],['Claudilene',2],['Janaina',2],['Luziane',1],['Conceição',1]];
 // família 11 (Raiane) tem outros compromissos no dia 12: fica fora da divisão dos grupos
 const foraDia12=f=>/\b11\s*$/.test(String(f?.nome||''))&&norm(String(f?.resp||'').trim().split(' ')[0])==='raiane';
+// voluntário repetido: mesmo WhatsApp (últimos 8 dígitos, vale com ou sem o 9) ou mesmo nome (igual, ou primeiro e último nome iguais)
+const fim8=z=>{z=digitos(z);return z.length>=8?z.slice(-8):''};
+const partesNome=n=>norm(n).replace(/[^a-z\s]/g,'').split(/\s+/).filter(Boolean);
+function mesmaPessoa(a,b){
+  const m=[];
+  if(fim8(a.whatsapp)&&fim8(a.whatsapp)===fim8(b.whatsapp))m.push('mesmo WhatsApp');
+  const x=partesNome(a.nome),y=partesNome(b.nome);
+  if(x.length&&y.length&&(x.join(' ')===y.join(' ')||(x.length>1&&y.length>1&&x[0]===y[0]&&x[x.length-1]===y[y.length-1])))m.push('nome igual');
+  return m;
+}
+const repetidosDe=(p,lista)=>lista.filter(o=>o.id!==p.id).map(o=>({o,m:mesmaPessoa(p,o)})).filter(r=>r.m.length);
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const cestasCombinadas=f=>{const n=+(String(f?.nome||'').match(/(\d+)\s*$/)||[])[1],c=CESTAS_2026[n-1];return c&&norm(f.resp).startsWith(norm(c[0]))?c[1]:undefined};
 const nCestas=f=>Math.max(0,+(f?.cestas??cestasCombinadas(f)??1)||0),cestaTxt=f=>nCestas(f)===1?'1 cesta básica':nCestas(f)+' cestas básicas';
@@ -246,7 +257,8 @@ function render(){
      <details class="card" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700">Convidar para o dia 12/12</summary><p class="sub" style="margin:10px 0">Mensagem padrão com o link do cadastro. Escreva o nome de quem vai receber (ou deixe em branco).</p><label class="f">Nome<input id="cv-nome" placeholder="ex.: Maria"></label><pre id="cv-txt" style="white-space:pre-wrap;font:500 14px var(--fonte);background:var(--papel);border:1.5px solid var(--fio);border-radius:10px;padding:12px;margin:12px 0">${esc(msgConvite(''))}</pre><div class="acoes"><a class="btn peq pri" id="cv-zap" href="https://wa.me/?text=${encodeURIComponent(msgConvite(''))}" target="_blank" rel="noopener">Abrir no WhatsApp</a><button class="btn peq" type="button" id="cv-copiar">Copiar mensagem</button></div></details>
      <div class="pessoas" role="group" aria-label="Filtrar por sábado" style="margin:0 0 12px">${fbtn('','Todos',S.voluntarios.length)}${datasVol.map(d=>fbtn(d,dia(d)+(d===ENTREGA?' entrega':''),S.voluntarios.filter(p=>marcou(p,d)).length)).join('')}</div>
      ${filtroVol?`<p class="sub" style="margin:-4px 0 10px">${vs.length} ${vs.length===1?'voluntário marcou':'voluntários marcaram'} ${dia(filtroVol)} (${(n=>n+(n===1?' aprovado':' aprovados'))(vs.filter(p=>p.aprovado).length)}, ${vs.filter(p=>p.transporte==='carro').reduce((n,p)=>n+(+p.vagas||0),0)} vagas de carro).</p>`:''}
-     <div class="card">${vs.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b><div class="sub">${fone(p.whatsapp)}${p.email?' · '+esc(p.email):''}</div><div class="pessoas">${(p.sabados||[]).filter(s=>s>=hoje()).map(s=>`<span class="chip ${s===filtroVol?'c-ok':'c-neutro'}">${dia(s)}</span>`).join('')}${transp(p)}</div></div>
+     ${(()=>{const vistos=new Set(),gr=[];for(const p of S.voluntarios){if(vistos.has(p.id))continue;const r=repetidosDe(p,S.voluntarios);if(r.length){[p,...r.map(x=>x.o)].forEach(x=>vistos.add(x.id));gr.push([p,...r.map(x=>x.o)])}}return gr.length?`<div class="card" style="border-color:var(--laranja,#c2410c);margin-bottom:14px"><b>⚠ Possíveis cadastros repetidos (${gr.length})</b><p class="sub" style="margin:4px 0 8px">Confira e use "Remover" no que sobrar. Se a pessoa já está num grupo, tire-a de lá antes.</p>${gr.map(g=>`<div class="linha"><div class="min">${g.map(x=>`<div><b>${esc(x.nome)}</b> <span class="sub">${fone(x.whatsapp)}${x.aprovado?' · aprovado':' · aguardando'}</span></div>`).join('')}<div class="sub">${[...new Set(g.slice(1).flatMap(x=>mesmaPessoa(g[0],x)))].join(' · ')}</div></div></div>`).join('')}</div>`:'<p class="sub" style="margin:0 0 10px">✓ Nenhum cadastro repetido (conferido por WhatsApp e por nome).</p>'})()}
+     <div class="card">${vs.map(p=>`<div class="linha"><div class="min"><b>${esc(p.nome)}</b>${repetidosDe(p,S.voluntarios).length?' <span class="chip c-pend">repetido?</span>':''}<div class="sub">${fone(p.whatsapp)}${p.email?' · '+esc(p.email):''}</div><div class="pessoas">${(p.sabados||[]).filter(s=>s>=hoje()).map(s=>`<span class="chip ${s===filtroVol?'c-ok':'c-neutro'}">${dia(s)}</span>`).join('')}${transp(p)}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${p.aprovado?'<span class="chip c-ok">aprovado</span>':`<button class="btn peq pri" data-aprovar="${p.id}">Aprovar</button>`}<a class="mini-link" href="${zap(p.whatsapp,'Oi, '+primeiro(p.nome)+'! Aqui é da coordenação do Natal Social do CEAC.')}" target="_blank" rel="noopener">WhatsApp</a><button class="mini-link" data-sab-vol="${p.id}">Sábados</button><button class="mini-link perigo" data-del-vol="${p.id}">Remover</button></div></div><div id="sv-${p.id}"></div>`).join('')||`<p class="vazio">${filtroVol?'Ninguém marcou este sábado.':'Ninguém se cadastrou ainda.'}</p>`}</div>`;
   }
   if(aba==='aovivo'){
@@ -640,6 +652,8 @@ document.addEventListener('submit',async e=>{
       toast('Sábados salvos.');fechar();
     }
     if(f.id==='f-vol'){
+      {const novo={nome:$('#nv-nome').value.trim(),whatsapp:digitos($('#nv-zap').value)},rep=repetidosDe({...novo,id:''},S.voluntarios);
+       if(rep.length&&!confirm(`Já existe ${rep[0].o.nome} (${rep[0].m.join(', ')}). Cadastrar mesmo assim?`))return}
       await addDoc(collection(db,'voluntarios'),{nome:$('#nv-nome').value.trim(),whatsapp:digitos($('#nv-zap').value),email:'',sabados:[...f.querySelectorAll('[name=nv-sab]:checked')].map(x=>x.value),transporte:$('#nv-t').value,vagas:+$('#nv-vagas').value||0,aprovado:true,criadoEm:serverTimestamp()});
       toast('Voluntário cadastrado.');fechar();
     }
