@@ -208,8 +208,8 @@ function msgPessoa(g,p){
 function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPessoa?.[kp(k)]||token();return t}
 const diaTxt=d=>{const n=(new Date(d+'T12:00')-new Date(hoje()+'T12:00'))/864e5;return n===0?`hoje (sábado, ${dia(d)})`:n===1?`amanhã (sábado, ${dia(d)})`:`no sábado, ${dia(d)}`};
 function msgLider(g){
-  const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nConcentração: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nLogo de manhã no sábado, entre em contato com cada família para confirmar a visita. Os botões estão no link.\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
+  const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
+  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}, tudo bem?\n\nPassando para avisar que o nosso Natal Social ${quando}. Você é o líder do ${g.nome}. A concentração é a partir das ${hora(g.saida)} no ${g.saidaLocal||CLUBE.nome}.\n\nNo link abaixo estão as famílias, os endereços, a sua equipe e os mapas. Logo de manhã no sábado, entre em contato com cada família para confirmar a visita. Qualquer dúvida, fale comigo.\n\n${urlLider(g)}`;
 }
 function textoGrupo(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
