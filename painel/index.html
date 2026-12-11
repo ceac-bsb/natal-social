@@ -183,7 +183,7 @@ function conferirArrecadado(){
 const msgConvite=n=>`Fala${n?', '+primeiro(n):''}. Tudo bem?\n\nNo dia 12/12, nós vamos fazer uma ação social de entrega de brinquedos e cestas básicas na Cidade Estrutural.\n\nSe você topar participar, me avisa e faz o seu cadastro no link, pra gente organizar os voluntários e as equipes:\n${SITE}#form\n\nAh, e também ainda dá tempo de fazer doações em dinheiro. É só clicar nesse outro link:\n${SITE}doar/`;
 
 // ---------- link da visita (o que o voluntário abre) ----------
-const famLink=(f,d)=>({id:f.id,nome:f.nome||'',resp:f.resp||'',indicacao:f.indicacao||'',zap:digitos(f.zap),end:f.end||'',mapa:f.mapa||'',pessoas:+f.pessoas||0,criancas:f.criancas||'',kids:kidsDe(f),pedidos:f.pedidos||'',foto:f.foto||'',chegada:horaNo(f,d),confirmada:f.agenda?.data===d&&f.agenda.estado==='confirmada'});
+const famLink=(f,d)=>({id:f.id,cestas:nCestas(f),nome:f.nome||'',resp:f.resp||'',indicacao:f.indicacao||'',zap:digitos(f.zap),end:f.end||'',mapa:f.mapa||'',pessoas:+f.pessoas||0,criancas:f.criancas||'',kids:kidsDe(f),pedidos:f.pedidos||'',foto:f.foto||'',chegada:horaNo(f,d),confirmada:f.agenda?.data===d&&f.agenda.estado==='confirmada'});
 // link da equipe (sem telefones) e link do líder (com os botões de mensagem)
 function linkDoc(g,lider){
   const l=pessoa(g.lider)||{},eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);

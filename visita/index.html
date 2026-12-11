@@ -89,7 +89,7 @@ async function carregar(){
     ${f.zap?`<a class="zap sec" href="tel:+55${esc(f.zap)}">Ligar para ${esc(primeiro(f.resp))||'a casa'}</a>`:''}
     <h3 style="margin-top:14px">${esc(f.end)||'Endereço a confirmar'}</h3>
     ${f.mapa?`<a class="zap sec" href="${esc(f.mapa)}" target="_blank" rel="noopener">📍 Como chegar (Google Maps)</a>`:''}
-    <div class="levar"><b>O que entregar</b><ul><li>Cesta básica</li>${ks.map(k=>`<li><strong>${esc(k.brinquedo)||'presente (sem pedido)'}</strong> · ${esc(kidTxt({...k,brinquedo:''}))}</li>`).join('')}${!ks.length&&f.criancas?`<li>${esc(f.criancas)}</li>`:''}${f.pedidos?`<li>${esc(f.pedidos)}</li>`:''}</ul></div>
+    <div class="levar"><b>O que entregar</b><ul><li><strong>${f.cestas===undefined?'Cesta básica':f.cestas===1?'1 cesta básica':f.cestas+' cestas básicas'}</strong></li>${ks.map(k=>`<li><strong>${esc(k.brinquedo)||'presente (sem pedido)'}</strong> · ${esc(kidTxt({...k,brinquedo:''}))}</li>`).join('')}${!ks.length&&f.criancas?`<li>${esc(f.criancas)}</li>`:''}${f.pedidos?`<li>${esc(f.pedidos)}</li>`:''}</ul></div>
     ${botoes(f,vf)}</div>`;
   const casaHtml=(f,i)=>{const ks=Array.isArray(f.kids)?f.kids:[],vf=naCasa(v,f);if(ent)return entregaHtml(f,i,ks,vf);return `<div class="card bloco"><div class="sub" style="font-weight:700">${fs.length>1?`${i+1}ª casa · `:''}${f.chegada?`chegada ${hora(f.chegada)}`:'horário a combinar'}</div><h3 style="margin-top:2px">${esc(f.nome)}</h3>
     <div class="fachada" style="margin-top:8px">${f.foto?`<img src="${f.foto}" alt="Fachada da casa">`:casa}</div>
