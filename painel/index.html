@@ -200,7 +200,7 @@ const urlPessoa=(g,k)=>g.tokensPessoa?.[kp(k)]?`${SITE}visita/#${g.tokensPessoa[
 const semLider=g=>(g.membros||[]).filter(k=>k!==g.lider);
 function linkPessoa(g,p){
   const l=pessoa(g.lider)||{};
-  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:mapaOk(g.saidaMapa,CLUBE.mapa),retorno:g.retorno||'',saidaPrevista:saidaPrev(g),encontro:g.encontro||PAROQUIA.nome,encontroMapa:mapaOk(g.encontroMapa,PAROQUIA.mapa),responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
+  return {pessoa:true,grupoToken:g.token||'',nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:mapaOk(g.saidaMapa,CLUBE.mapa),retorno:g.retorno||'',saidaPrevista:saidaPrev(g),encontro:g.encontro||PAROQUIA.nome,encontroMapa:mapaOk(g.encontroMapa,PAROQUIA.mapa),responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
 }
 function msgPessoa(g,p){
   const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
