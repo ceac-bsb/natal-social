@@ -34,6 +34,9 @@ const casa=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect wi
 const erro=m=>{$('#app').innerHTML=`<div class="card"><h3>${m}</h3><p class="sub">Confira se o link veio completo ou fale com quem te mandou.</p></div>`};
 
 const AJUDA=[{nome:'Anderson',zap:'61999239137',tel:'(61) 99923-9137'},{nome:'Rodrigo Lôbo',zap:'61998253570',tel:'(61) 99825-3570'}];
+const rotaCard=v=>{const n=(v.familias||[]).length;if(!v.rotaUrl||!n)return '';
+  const trecho=['Clube 700',...(v.familias||[]).map((f,i)=>`${i+1}ª casa`),'Paróquia'].join(' → ');
+  return `<div class="card bloco"><div class="sub" style="font-weight:700">Sugestão de rota</div><p class="sub" style="margin:4px 0 8px">${trecho}${v.rotaInfo?`<br>Cerca de ${esc(v.rotaInfo)} de carro, sem contar as paradas nas casas.`:''}</p><a class="zap" href="${esc(v.rotaUrl)}" target="_blank" rel="noopener">🗺️ Abrir a rota no Google Maps</a></div>`};
 function pessoaView(v,P,casas){
   const r=v.responsavel||{},ent=v.tipo==='entrega',nome=primeiro(P.nome),lid=primeiro(r.nome)||'o líder';
   document.title=`${v.grupo||'Seu grupo'} ${dia(v.data)} · Natal Social 2026`;
@@ -51,6 +54,7 @@ function pessoaView(v,P,casas){
     <p class="sub" style="margin:6px 0 10px">Qualquer dúvida, atraso ou imprevisto, fale com ${esc(lid)}.</p>
     ${r.zap?`<a class="zap" href="${zap(r.zap,`Oi, ${lid}! Aqui é ${nome}, do ${v.grupo||'seu grupo'} do Natal Social. Confirmo que estarei no ${v.saidaLocal} sábado (${dia(v.data)}) às ${hora(v.saida)}.`)}" target="_blank" rel="noopener">Confirmar presença com ${esc(lid)}</a>
     <a class="zap sec" href="${zap(r.zap,`Oi, ${lid}! Aqui é ${nome}, do ${v.grupo||'seu grupo'} do Natal Social. `)}" target="_blank" rel="noopener">Mandar outra mensagem</a>`:'<p class="sub">O líder ainda não tem WhatsApp cadastrado. Fale com a coordenação.</p>'}</div>
+   ${rotaCard(v)}
    <div class="card bloco"><div class="sub" style="font-weight:700">As famílias do seu grupo</div><p class="sub" style="margin:4px 0 0">O líder está dirigindo, então quem estiver mais à vontade pode falar com as famílias. <b>Logo de manhã no sábado, entre em contato para confirmar a visita</b> (combinem no grupo quem fala com quem). Em cada casa, abaixo, estão o mapa, a foto da fachada e os botões de mensagem.</p></div>
    ${casas}
    <div class="card bloco"><div class="sub" style="font-weight:700">Problema na hora? Fale com a coordenação</div>${AJUDA.map(c=>`<div class="linha"><div class="min"><b>${c.nome}</b><div class="sub">${c.tel}</div></div><div style="display:flex;gap:6px"><a class="btn peq" href="tel:+55${c.zap}">Ligar</a><a class="btn peq pri" href="${zap(c.zap,'Oi, '+c.nome.split(' ')[0]+'! Aqui é '+nome+', do '+(v.grupo||'grupo')+' do Natal Social. Preciso de ajuda.')}" target="_blank" rel="noopener">WhatsApp</a></div></div>`).join('')}</div>
@@ -104,6 +108,7 @@ ${botoes(f,vf)}</div>`};
     <a class="zap sec" href="${esc(v.saidaMapa||'https://maps.google.com/?q='+encodeURIComponent(v.saidaLocal+' Brasília'))}" target="_blank" rel="noopener">Abrir a concentração no mapa</a></div>`:''}
    <div class="card bloco"><div class="sub" style="font-weight:700">${v.saidaLocal?'Encontro final':'Ponto de encontro'}</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>
     <a class="zap sec" href="${esc(v.encontroMapa||'https://maps.google.com/?q='+encodeURIComponent(v.encontro+' Brasília'))}" target="_blank" rel="noopener">Abrir ${v.saidaLocal?'o encontro final':'o ponto de encontro'} no mapa</a></div>
+   ${rotaCard(v)}
    <div class="card bloco"><div class="sub" style="font-weight:700">Não achou a casa ou precisa de ajuda?</div>${ajudaHtml(null)}</div>
    ${fs.map(casaHtml).join('')||'<div class="card bloco"><p class="sub">As famílias deste grupo ainda não foram definidas.</p></div>'}
    <div class="card bloco"><div class="sub" style="font-weight:700">Equipe</div>
