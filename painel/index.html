@@ -204,7 +204,7 @@ function linkPessoa(g,p){
 }
 function msgPessoa(g,p){
   const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
-  return `Oi, ${primeiro(p.nome)}, tudo bem?\n\nPassando para avisar que o nosso Natal Social ${quando}. A concentração é a partir das ${hora(g.saida)} no ${g.saidaLocal||CLUBE.nome}. O endereço do clube e todas as informações que você precisa saber, inclusive quem é o líder do seu grupo, estão neste link abaixo. Peço que, por favor, você clique e, qualquer dúvida, entre em contato comigo.\n\n${urlPessoa(g,p.k)}`;
+  return `Oi, ${primeiro(p.nome)}, tudo bem?\n\nPassando para avisar que o nosso Natal Social ${quando}. A concentração é a partir das ${hora(g.saida)} no ${g.saidaLocal||CLUBE.nome}.\n\nO endereço do clube e todas as informações que você precisa saber, inclusive quem é o líder do seu grupo, estão neste link abaixo:\n\n${urlPessoa(g,p.k)}\n\nPeço que, por favor, você clique e, qualquer dúvida, entre em contato comigo.`;
 }
 // garante um token por pessoa do grupo (e tira o de quem saiu)
 function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPessoa?.[kp(k)]||token();return t}
