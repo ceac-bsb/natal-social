@@ -34,8 +34,9 @@ const SABADOS=['2026-11-07','2026-11-14','2026-11-21','2026-11-28','2026-12-05']
 const ENTREGA='2026-12-12';
 const TIPO={reconhecimento:'Reconhecimento',entrega:'Entrega de Natal'};
 // dia da entrega: saída do Clube 700 e encontro final na Paróquia (Estrutural)
-const CLUBE={nome:'Clube 700',mapa:'https://share.google/uo4X7tLSAYbP9vZdx'};
-const PAROQUIA={nome:'Paróquia Nossa Senhora do Encontro com Deus, Cidade Estrutural',mapa:'https://share.google/ASWKfFbTehGvk0cWe'};
+const CLUBE={nome:'Clube 700',mapa:'https://www.google.com/maps/place/Clube+700/@-15.7802601,-47.8899787,17z/data=!4m6!3m5!1s0x935a3b212abb6853:0xe98ac8a0afc3b499!8m2!3d-15.7802601!4d-47.8899787'};
+const mapaOk=(m,padrao)=>(!m||/share\.google/.test(m))?padrao:m; // link antigo do Google (share.google) vira o do Maps
+const PAROQUIA={nome:'Paróquia Nossa Senhora do Encontro com Deus, Cidade Estrutural',mapa:'https://www.google.com/maps/place/Par%C3%B3quia+Nossa+Senhora+do+Encontro+com+Deus/@-15.7832826,-47.9981127,17z/data=!4m6!3m5!1s0x935a315924bdcf7d:0xd5f1fd6cb7a48a39!8m2!3d-15.7832826!4d-47.9981127'};
 const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
@@ -183,7 +184,7 @@ const famLink=(f,d)=>({id:f.id,nome:f.nome||'',resp:f.resp||'',indicacao:f.indic
 // link da equipe (sem telefones) e link do líder (com os botões de mensagem)
 function linkDoc(g,lider){
   const l=pessoa(g.lider)||{},eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||'',saidaMapa:g.saidaMapa||'',retorno:g.retorno||'',encontro:g.encontro||'',encontroMapa:g.encontroMapa||'',
+  return {tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||'',saidaMapa:g.saidaLocal?mapaOk(g.saidaMapa,CLUBE.mapa):(g.saidaMapa||''),retorno:g.retorno||'',encontro:g.encontro||'',encontroMapa:mapaOk(g.encontroMapa,g.encontro===PAROQUIA.nome?PAROQUIA.mapa:''),
     responsavel:{nome:l.nome||'',zap:digitos(l.zap)},
     equipe:eq.map(p=>({nome:p.nome||'',transporte:p.transporte||'',vagas:p.vagas||0,...(lider?{zap:digitos(p.zap)}:{})})),
     familias:famsDo(g).map(f=>famLink(f,g.data)),
@@ -197,7 +198,7 @@ const urlPessoa=(g,k)=>g.tokensPessoa?.[kp(k)]?`${SITE}visita/#${g.tokensPessoa[
 const semLider=g=>(g.membros||[]).filter(k=>k!==g.lider);
 function linkPessoa(g,p){
   const l=pessoa(g.lider)||{};
-  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:g.saidaMapa||CLUBE.mapa,retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:g.encontroMapa||PAROQUIA.mapa,responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
+  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:mapaOk(g.saidaMapa,CLUBE.mapa),retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:mapaOk(g.encontroMapa,PAROQUIA.mapa),responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
 }
 function msgPessoa(g,p){
   const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
@@ -480,11 +481,11 @@ function formGrupo(d,g={}){
    <fieldset class="full" style="border:0;padding:0;margin:0"><legend class="sub" style="font-weight:700;margin-bottom:6px">Quem vai junto <span style="font-weight:500">(coordenação e voluntários que marcaram ${dia(d)})</span></legend><div class="pessoas">${ps.map(p=>`<label class="chip c-neutro" style="cursor:pointer"><input type="checkbox" name="g-membro" value="${p.k}" ${(g.membros||[]).includes(p.k)?'checked':''} style="accent-color:var(--verde)"> ${esc(p.nome)}${p.transporte?' · '+({carro:'carro',carona:'carona',proprio:'por conta'}[p.transporte]):''}</label>`).join('')||'<span class="sub">Nenhum voluntário marcou este sábado.</span>'}</div></fieldset>
    <fieldset class="full" style="border:0;padding:0;margin:0"><legend class="sub" style="font-weight:700;margin-bottom:6px">Famílias que este grupo visita</legend><div class="pessoas">${fs.map(f=>{const o=grupoDaFam(f,d);return `<label class="chip c-neutro" style="cursor:pointer"><input type="checkbox" name="g-fam" value="${f.id}" ${(g.familias||[]).includes(f.id)?'checked':''} style="accent-color:var(--verde)"> ${esc(f.nome)}${horaNo(f,d)?' · '+hora(horaNo(f,d)):''}${o&&o.id!==g.id?` (${esc(o.nome)})`:''}</label>`}).join('')||'<span class="sub">Designe as famílias para este sábado primeiro.</span>'}</div></fieldset>
    ${ent?`<label class="f">Local de saída<input id="g-saidaloc" value="${esc(g.saidaLocal??CLUBE.nome)}"></label>
-   <label class="f">Link do mapa da saída<input id="g-saidamapa" value="${esc(g.saidaMapa??CLUBE.mapa)}" placeholder="link do Google Maps"></label>`:''}
+   <label class="f">Link do mapa da saída<input id="g-saidamapa" value="${esc(mapaOk(g.saidaMapa,CLUBE.mapa))}" placeholder="link do Google Maps"></label>`:''}
    <label class="f ${ent?'full':''}">${ent?'Encontro final':'Ponto de encontro'}<input id="g-enc" value="${esc(g.encontro??(ent?PAROQUIA.nome:'Estacionamento do CEAC'))}"></label>
    <label class="f">Horário de saída<input id="g-saida" type="time" value="${g.saida||'09:00'}"></label>
    <label class="f">Retorno previsto<input id="g-ret" type="time" value="${g.retorno||'12:00'}"></label>
-   <label class="f full">Link do mapa ${ent?'do encontro final':'do ponto de encontro'} (opcional)<input id="g-encmapa" value="${esc(g.encontroMapa??(ent?PAROQUIA.mapa:''))}" placeholder="cole o link do Google Maps"></label>
+   <label class="f full">Link do mapa ${ent?'do encontro final':'do ponto de encontro'} (opcional)<input id="g-encmapa" value="${esc(mapaOk(g.encontroMapa,ent?PAROQUIA.mapa:''))}" placeholder="cole o link do Google Maps"></label>
    <div class="full"><button class="btn pri" type="submit">${g.id?'Salvar':'Criar grupo'}</button> <button class="btn" type="button" data-acao="fechar">Cancelar</button>${g.id?` <button class="btn perigo" type="button" data-del-grupo="${g.id}">Apagar grupo</button>`:''}</div></form>`;
 }
 function formPropor(f){
