@@ -96,7 +96,7 @@ ${botoes(f,vf)}</div>`};
    ${lider?`<div class="card bloco"><div class="sub" style="font-weight:700">1. Avise a sua equipe</div><p class="sub" style="margin:4px 0 10px">Cada botão abre o WhatsApp com as famílias, os endereços e o pedido para confirmar.</p>
     ${eq.map(p=>p.zap?`<a class="zap sec" href="${zap(p.zap,msgEquipe(v,p))}" target="_blank" rel="noopener">Avisar ${esc(primeiro(p.nome))}</a>`:`<p class="sub">${esc(p.nome)}: sem WhatsApp no cadastro</p>`).join('')||'<p class="sub">Ninguém na equipe ainda. Fale com a coordenação.</p>'}
     <button class="zap sec" type="button" id="copiar-equipe">Copiar a mensagem para um grupo</button></div>
-    <div class="card bloco"><div class="sub" style="font-weight:700">2. Fale com as famílias</div><p class="sub" style="margin:4px 0 0">Os botões estão em cada casa, abaixo: na véspera, confirme a visita; no caminho, avise que estão chegando.</p></div>`:''}
+    <div class="card bloco"><div class="sub" style="font-weight:700">2. Fale com as famílias</div><p class="sub" style="margin:4px 0 0"><b>Logo de manhã no sábado, entre em contato com cada família para confirmar a visita.</b> Os botões estão em cada casa, abaixo: confirme a visita e, no caminho, avise que estão chegando.</p></div>`:''}
    ${v.saidaLocal?`<div class="card bloco"><div class="sub" style="font-weight:700">Saída</div><h3 style="margin-top:2px">${esc(v.saidaLocal)}</h3>
     <a class="zap sec" href="${esc(v.saidaMapa||'https://maps.google.com/?q='+encodeURIComponent(v.saidaLocal+' Brasília'))}" target="_blank" rel="noopener">Abrir a saída no mapa</a></div>`:''}
    <div class="card bloco"><div class="sub" style="font-weight:700">${v.saidaLocal?'Encontro final':'Ponto de encontro'}</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>

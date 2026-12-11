@@ -195,7 +195,7 @@ function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPess
 const diaTxt=d=>{const n=(new Date(d+'T12:00')-new Date(hoje()+'T12:00'))/864e5;return n===0?`hoje (sábado, ${dia(d)})`:n===1?`amanhã (sábado, ${dia(d)})`:`no sábado, ${dia(d)}`};
 function msgLider(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
-  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
+  return `Oi, ${primeiro(pessoa(g.lider)?.nome)}! Já designei aqui o grupo da sua visita e as suas visitas. Você é o responsável pelo ${g.nome} do Natal Social ${diaTxt(g.data)} 🎄\n\n${tipo(g)==='entrega'?'Entregas':'Famílias'}:\n${roteiroTxt(g)||'ainda vou definir'}\n\nSaída: ${saidaTxt(g)}${finalTxt(g)}\nRetorno previsto: ${g.retorno}\nVão com você: ${eq.map(p=>p.nome).join(', ')||'ainda vou definir'}\n\nLogo de manhã no sábado, entre em contato com cada família para confirmar a visita. Os botões estão no link.\n\nSegue o link onde você consegue acessar isso de maneira fácil e ainda avisar as pessoas que vão com você sobre as visitas:\n${urlLider(g)}`;
 }
 function textoGrupo(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
@@ -563,7 +563,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.editGrupo){const g=S.visitas.find(x=>x.id===t.dataset.editGrupo);abrir('#eg-'+g.id,formGrupo(g.data,g));return}
   if(t.dataset.relatorio){abrir(`#rel-${t.dataset.relatorio}-${t.dataset.fam}`,formRelatorio(S.visitas.find(v=>v.id===t.dataset.relatorio),t.dataset.fam));return}
   if(t.dataset.todasFam){const d=t.dataset.todasFam;t.disabled=true;t.textContent='Colocando…';let n=0;
-    try{for(const f of S.familias){if(f.agenda?.data===d)continue;const antes=f.agenda,a={data:d,estado:'aguardando'};await updateDoc(doc(db,'familias',f.id),{agenda:a});f.agenda=a;n++;if(antes?.data&&antes.data>=hoje())await moverFam(f.id,antes.data,'')}
+    try{for(const f of S.familias){if(f.agenda?.data===d)continue;const antes=f.agenda,a={data:d,estado:'confirmada'};await updateDoc(doc(db,'familias',f.id),{agenda:a});f.agenda=a;n++;if(antes?.data&&antes.data>=hoje())await moverFam(f.id,antes.data,'')}
       await syncLinks(g=>g.data===d);toast(`${n} ${n===1?'família colocada':'famílias colocadas'} no sábado ${dia(d)}.`)}catch(e){falhou(e)}
     render();return}
   if(t.dataset.gerarPessoas){const g=S.visitas.find(x=>x.id===t.dataset.gerarPessoas);g.tokensPessoa=tokensDe(g);await updateDoc(doc(db,'visitas',g.id),{tokensPessoa:g.tokensPessoa}).catch(falhou);await syncLinks(x=>x.id===g.id);toast('Links das pessoas prontos.');render();return}
