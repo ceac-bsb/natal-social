@@ -184,10 +184,11 @@ const urlPessoa=(g,k)=>g.tokensPessoa?.[kp(k)]?`${SITE}visita/#${g.tokensPessoa[
 const semLider=g=>(g.membros||[]).filter(k=>k!==g.lider);
 function linkPessoa(g,p){
   const l=pessoa(g.lider)||{};
-  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:g.saidaMapa||CLUBE.mapa,retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:g.encontroMapa||PAROQUIA.mapa,responsavel:{nome:l.nome||'',zap:digitos(l.zap)},atualizado:serverTimestamp()};
+  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:g.saidaMapa||CLUBE.mapa,retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:g.encontroMapa||PAROQUIA.mapa,responsavel:{nome:l.nome||'',zap:digitos(l.zap)},linkFamilias:urlVisita(g),atualizado:serverTimestamp()};
 }
 function msgPessoa(g,p){
-  return `Oi, ${primeiro(p.nome)}! Aqui é do Natal Social do CEAC 🎄 Obrigado por topar participar!\n\nVocê vai no ${g.nome}, com ${primeiro(pessoa(g.lider)?.nome)||'o líder'} como líder.\n\nConcentração: ${diaTxt(g.data)}, às ${hora(g.saida)}, no ${g.saidaLocal||CLUBE.nome}.\nEncontro final: ${g.encontro||PAROQUIA.nome}, para a foto e o lanche.\n\nNo link você vê o endereço, o mapa e fala direto com o líder do grupo:\n${urlPessoa(g,p.k)}`;
+  const n=(new Date(g.data+'T12:00')-new Date(hoje()+'T12:00'))/864e5,quando=n===0?'é hoje':n===1?'já é amanhã':`é no sábado, ${dia(g.data)}`;
+  return `Oi, ${primeiro(p.nome)}, tudo bem?\n\nPassando para avisar que o nosso Natal Social ${quando}. A concentração é a partir das ${hora(g.saida)} no ${g.saidaLocal||CLUBE.nome}. O endereço do clube e todas as informações que você precisa saber, inclusive quem é o líder do seu grupo, estão neste link abaixo. Peço que, por favor, você clique e, qualquer dúvida, entre em contato comigo.\n\n${urlPessoa(g,p.k)}`;
 }
 // garante um token por pessoa do grupo (e tira o de quem saiu)
 function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPessoa?.[kp(k)]||token();return t}
