@@ -24,7 +24,7 @@
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,serverTimestamp,FieldPath} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,getDoc,serverTimestamp,FieldPath,deleteField} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app=initializeApp({apiKey:"AIzaSyAfWGepsAcPbwQMVYLZyYtTH4BWglPfCmM",authDomain:"ceac-bsb.github.io",projectId:"natal-social-ceac",storageBucket:"natal-social-ceac.firebasestorage.app",messagingSenderId:"1014280497543",appId:"1:1014280497543:web:0a637ed96aa2a4ab1ecb22"});
 const auth=getAuth(app),db=getFirestore(app);
@@ -192,6 +192,7 @@ function linkDoc(g,lider){
     equipe:eq.map(p=>({nome:p.nome||'',transporte:p.transporte||'',vagas:p.vagas||0,...(lider?{zap:digitos(p.zap)}:{})})),
     familias:famsDo(g).map(f=>famLink(f,g.data)),
     ...(lider?{lider:true,linkEquipe:urlVisita(g)}:{}),
+    tokenLider:g.tokenLider||'',
     atualizado:serverTimestamp()};
 }
 const urlVisita=g=>`${SITE}visita/#${g.token}`,urlLider=g=>`${SITE}visita/#${g.tokenLider}`;
@@ -362,7 +363,7 @@ function cardGrupo(g){
   return `<div class="card"><div class="sub">Sábado ${dia(g.data)} · ${esc(g.saida)} às ${esc(g.retorno)}</div><h3>${esc(g.nome)}${l?` · ${esc(primeiro(l.nome))}`:''}</h3>
    <dl class="kv"><dt>Líder</dt><dd>${l?esc(l.nome)+' '+(l.coord?'<span class="chip c-pend">coordenação: confirmar o carro</span>':l.transporte==='carro'?'<span class="chip c-ok">🚗 de carro</span>':'<span class="chip c-pend">⚠ sem carro</span>'):'<span class="chip c-pend">escolher o líder</span>'}</dd><dt>Equipe</dt><dd>${eq.map(p=>esc(primeiro(p.nome))).join(', ')||'—'}</dd>${g.saidaLocal?`<dt>Saída</dt><dd>${esc(g.saidaLocal)}</dd><dt>Encontro final</dt><dd>${esc(g.encontro)}</dd>`:`<dt>Encontro</dt><dd>${esc(g.encontro)}</dd>`}</dl>
    ${fs.map((f,i)=>{const r=g.relatorios?.[f.id];return `<div class="rel"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i+1}. ${esc(f.nome)}</b><span class="sub">${hora(horaNo(f,g.data))}</span></div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
-    ${tipo(g)==='entrega'?`<p>Cesta básica${kidsDe(f).length?kidsDe(f).map(k=>`<br>🎁 ${esc(kidTxt(k))}`).join(''):f.criancas?` · ${esc(f.criancas)}`:''}</p>`:''}${relHtml(r,passou)}${passou?` <button class="mini-link" data-relatorio="${g.id}" data-fam="${f.id}">${r?'Editar relatório':'Escrever relatório'}</button>`:''}<div id="rel-${g.id}-${f.id}"></div></div>`}).join('')||'<p class="vazio">Nenhuma família neste grupo ainda.</p>'}
+    ${tipo(g)==='entrega'?`<p>Cesta básica${kidsDe(f).length?kidsDe(f).map(k=>`<br>🎁 ${esc(kidTxt(k))}`).join(''):f.criancas?` · ${esc(f.criancas)}`:''}</p>`:''}${relHtml(r,passou)}${andDe(g)[f.id]?.foto?`<img src="${andDe(g)[f.id].foto}" alt="Foto da entrega, ${esc(f.nome)}" style="width:100%;max-width:420px;border-radius:12px;margin-top:8px"><button class="mini-link perigo" data-del-foto="${g.id}|${f.id}">Remover foto</button>`:''}${passou?` <button class="mini-link" data-relatorio="${g.id}" data-fam="${f.id}">${r?'Editar relatório':'Escrever relatório'}</button>`:''}<div id="rel-${g.id}-${f.id}"></div></div>`}).join('')||'<p class="vazio">Nenhuma família neste grupo ainda.</p>'}
    <div id="eg-${g.id}"></div>
    <div class="sub" style="font-weight:700;margin:10px 0 4px">Link de cada pessoa do grupo</div>
    <div class="acoes">${semLider(g).map(pessoa).filter(Boolean).map(p=>urlPessoa(g,p.k)?(p.zap?`<a class="btn peq pri" href="${zap(p.zap,msgPessoa(g,p))}" target="_blank" rel="noopener">Mandar para ${esc(primeiro(p.nome))}</a>`:`<button class="btn peq" data-msg-pessoa="${g.id}|${p.k}">Copiar para ${esc(primeiro(p.nome))}</button>`):'').join('')}${semLider(g).some(k=>!urlPessoa(g,k))?`<button class="btn peq pri" data-gerar-pessoas="${g.id}">Gerar os links das pessoas</button>`:''}${!semLider(g).length?'<span class="sub">Ninguém além do líder neste grupo.</span>':''}</div>
@@ -627,6 +628,7 @@ document.addEventListener('click',async e=>{
     render();return}
   if(t.dataset.gerarPessoas){const g=S.visitas.find(x=>x.id===t.dataset.gerarPessoas);g.tokensPessoa=tokensDe(g);await updateDoc(doc(db,'visitas',g.id),{tokensPessoa:g.tokensPessoa}).catch(falhou);await syncLinks(x=>x.id===g.id);toast('Links das pessoas prontos.');render();return}
   if(t.dataset.msgPessoa){const [id,k]=t.dataset.msgPessoa.split('|'),g=S.visitas.find(x=>x.id===id);copiar(msgPessoa(g,pessoa(k)),'Mensagem copiada.');return}
+  if(t.dataset.delFoto){const [gid,fid]=t.dataset.delFoto.split('|'),g=S.visitas.find(x=>x.id===gid);return apagar(()=>updateDoc(doc(db,'andamento',g.tokenLider),new FieldPath('familias',fid,'foto'),deleteField()),'Foto removida.')}
   if(t.dataset.msgLider){copiar(msgLider(S.visitas.find(g=>g.id===t.dataset.msgLider)),'Mensagem do líder copiada.');return}
   if(t.dataset.grupo){copiar(textoGrupo(S.visitas.find(v=>v.id===t.dataset.grupo)),'Mensagem copiada. Cole onde quiser.');return}
   if(t.dataset.aprovar){updateDoc(doc(db,'voluntarios',t.dataset.aprovar),{aprovado:true}).then(()=>toast('Aprovado. Agora ele pode entrar num grupo.')).catch(falhou);return}
