@@ -33,10 +33,30 @@ const transp=p=>p.transporte==='carro'?`<span class="chip c-carro">🚗 carro${p
 const casa=`<svg viewBox="0 0 160 120" aria-label="Sem foto da fachada"><rect width="160" height="120" fill="var(--verde-claro)"/><path d="M40 92V58l40-28 40 28v34" fill="none" stroke="var(--verde)" stroke-width="5" stroke-linejoin="round"/><rect x="68" y="66" width="24" height="26" fill="none" stroke="var(--verde)" stroke-width="4"/></svg>`;
 const erro=m=>{$('#app').innerHTML=`<div class="card"><h3>${m}</h3><p class="sub">Confira se o link veio completo ou fale com quem te mandou.</p></div>`};
 
+function pessoaView(v){
+  const r=v.responsavel||{},ent=v.tipo==='entrega',nome=primeiro(v.nome),lid=primeiro(r.nome)||'o líder';
+  document.title=`${v.grupo||'Seu grupo'} ${dia(v.data)} · Natal Social 2026`;
+  const mapa=(m,l)=>esc(m||'https://maps.google.com/?q='+encodeURIComponent(l+' Brasília'));
+  $('#app').innerHTML=`
+   <div class="hero"><small>${esc(v.grupo)||'Seu grupo'} · Natal Social 2026</small><h1>Oi, ${esc(nome)}!</h1><p>Sábado, ${dia(v.data)} · ${ent?'entrega de Natal':'visita'} às famílias</p>
+    <div class="horarios"><div><b>${esc(hora(v.saida))}</b><span>concentração</span></div><div><b>${esc(hora(v.retorno))}</b><span>retorno previsto</span></div></div></div>
+   <div class="card bloco"><div class="sub" style="font-weight:700">Concentração · ${esc(hora(v.saida))}</div><h3 style="margin-top:2px">${esc(v.saidaLocal)}</h3>
+    <p class="sub" style="margin:6px 0 0">Chegue um pouco antes: o grupo sai daqui junto.</p>
+    <a class="zap sec" href="${mapa(v.saidaMapa,v.saidaLocal)}" target="_blank" rel="noopener">📍 Como chegar (Google Maps)</a></div>
+   <div class="card bloco"><div class="sub" style="font-weight:700">Encontro final</div><h3 style="margin-top:2px">${esc(v.encontro)}</h3>
+    <p class="sub" style="margin:6px 0 0">Quando terminar as casas, todos os grupos se encontram aqui para a foto e um lanche.</p>
+    <a class="zap sec" href="${mapa(v.encontroMapa,v.encontro)}" target="_blank" rel="noopener">📍 Como chegar (Google Maps)</a></div>
+   <div class="card bloco"><div class="sub" style="font-weight:700">Seu líder</div><h3 style="margin-top:2px">${esc(r.nome)||'A definir'}</h3>
+    <p class="sub" style="margin:6px 0 10px">Qualquer dúvida, atraso ou imprevisto, fale com ${esc(lid)}.</p>
+    ${r.zap?`<a class="zap" href="${zap(r.zap,`Oi, ${lid}! Aqui é ${nome}, do ${v.grupo||'seu grupo'} do Natal Social. Confirmo que estarei no ${v.saidaLocal} sábado (${dia(v.data)}) às ${hora(v.saida)}.`)}" target="_blank" rel="noopener">Confirmar presença com ${esc(lid)}</a>
+    <a class="zap sec" href="${zap(r.zap,`Oi, ${lid}! Aqui é ${nome}, do ${v.grupo||'seu grupo'} do Natal Social. `)}" target="_blank" rel="noopener">Mandar outra mensagem</a>`:'<p class="sub">O líder ainda não tem WhatsApp cadastrado. Fale com a coordenação.</p>'}</div>
+   <p class="sub" style="text-align:center;margin-top:18px">Natal Social 2026 · CEAC</p>`;
+}
 async function carregar(){
   const t=location.hash.slice(1);if(!t){erro('Link de visita incompleto.');return}
   let s;try{s=await getDoc(doc(db,'links',t))}catch{erro('Não deu para abrir a visita agora.');return}
   if(!s.exists()){erro('Esta visita não existe mais.');return}
+  if(s.data().pessoa){pessoaView(s.data());return}
   const v=s.data(),r=v.responsavel||{},eq=v.equipe||[],ent=v.tipo==='entrega',lider=!!v.lider;
   const fs=v.familias||(v.familia?[{...v.familia,chegada:v.chegada,confirmada:v.confirmada}]:[]);v.familias=fs;
   // andamento: só no link do líder; cada marcação vai direto para o painel da coordenação

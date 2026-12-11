@@ -34,8 +34,8 @@ const SABADOS=['2026-11-07','2026-11-14','2026-11-21','2026-11-28','2026-12-05']
 const ENTREGA='2026-12-12';
 const TIPO={reconhecimento:'Reconhecimento',entrega:'Entrega de Natal'};
 // dia da entrega: saída do Clube 700 e encontro final na Paróquia (Estrutural)
-const CLUBE={nome:'Clube 700',mapa:'https://share.google/g8YKzMt48w5Ki4B15'};
-const PAROQUIA={nome:'Paróquia Nossa Senhora do Encontro com Deus, Cidade Estrutural',mapa:'https://share.google/3awZc2GCGWh4nwjNp'};
+const CLUBE={nome:'Clube 700',mapa:'https://share.google/uo4X7tLSAYbP9vZdx'};
+const PAROQUIA={nome:'Paróquia Nossa Senhora do Encontro com Deus, Cidade Estrutural',mapa:'https://share.google/ASWKfFbTehGvk0cWe'};
 const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
@@ -178,6 +178,19 @@ function linkDoc(g,lider){
     atualizado:serverTimestamp()};
 }
 const urlVisita=g=>`${SITE}visita/#${g.token}`,urlLider=g=>`${SITE}visita/#${g.tokenLider}`;
+// link individual de cada participante (menos o líder): concentração, encontro final e WhatsApp do líder
+const kp=k=>String(k).replace(/[^a-z0-9]/gi,'_');
+const urlPessoa=(g,k)=>g.tokensPessoa?.[kp(k)]?`${SITE}visita/#${g.tokensPessoa[kp(k)]}`:'';
+const semLider=g=>(g.membros||[]).filter(k=>k!==g.lider);
+function linkPessoa(g,p){
+  const l=pessoa(g.lider)||{};
+  return {pessoa:true,nome:p.nome||'',tipo:tipo(g),data:g.data,grupo:g.nome||'',saida:g.saida||'',saidaLocal:g.saidaLocal||CLUBE.nome,saidaMapa:g.saidaMapa||CLUBE.mapa,retorno:g.retorno||'',encontro:g.encontro||PAROQUIA.nome,encontroMapa:g.encontroMapa||PAROQUIA.mapa,responsavel:{nome:l.nome||'',zap:digitos(l.zap)},atualizado:serverTimestamp()};
+}
+function msgPessoa(g,p){
+  return `Oi, ${primeiro(p.nome)}! Aqui é do Natal Social do CEAC 🎄 Obrigado por topar participar!\n\nVocê vai no ${g.nome}, com ${primeiro(pessoa(g.lider)?.nome)||'o líder'} como líder.\n\nConcentração: ${diaTxt(g.data)}, às ${hora(g.saida)}, no ${g.saidaLocal||CLUBE.nome}.\nEncontro final: ${g.encontro||PAROQUIA.nome}, para a foto e o lanche.\n\nNo link você vê o endereço, o mapa e fala direto com o líder do grupo:\n${urlPessoa(g,p.k)}`;
+}
+// garante um token por pessoa do grupo (e tira o de quem saiu)
+function tokensDe(g){const t={};for(const k of semLider(g))t[kp(k)]=g.tokensPessoa?.[kp(k)]||token();return t}
 const diaTxt=d=>{const n=(new Date(d+'T12:00')-new Date(hoje()+'T12:00'))/864e5;return n===0?`hoje (sábado, ${dia(d)})`:n===1?`amanhã (sábado, ${dia(d)})`:`no sábado, ${dia(d)}`};
 function msgLider(g){
   const eq=(g.membros||[]).filter(k=>k!==g.lider).map(pessoa).filter(Boolean);
@@ -324,6 +337,8 @@ function cardGrupo(g){
    ${fs.map((f,i)=>{const r=g.relatorios?.[f.id];return `<div class="rel"><div style="display:flex;justify-content:space-between;gap:8px"><b>${i+1}. ${esc(f.nome)}</b><span class="sub">${hora(horaNo(f,g.data))}</span></div><div class="sub">${esc(f.end)||'endereço a confirmar'}</div>
     ${tipo(g)==='entrega'?`<p>Cesta básica${kidsDe(f).length?kidsDe(f).map(k=>`<br>🎁 ${esc(kidTxt(k))}`).join(''):f.criancas?` · ${esc(f.criancas)}`:''}</p>`:''}${relHtml(r,passou)}${passou?` <button class="mini-link" data-relatorio="${g.id}" data-fam="${f.id}">${r?'Editar relatório':'Escrever relatório'}</button>`:''}<div id="rel-${g.id}-${f.id}"></div></div>`}).join('')||'<p class="vazio">Nenhuma família neste grupo ainda.</p>'}
    <div id="eg-${g.id}"></div>
+   <div class="sub" style="font-weight:700;margin:10px 0 4px">Link de cada pessoa do grupo</div>
+   <div class="acoes">${semLider(g).map(pessoa).filter(Boolean).map(p=>urlPessoa(g,p.k)?(p.zap?`<a class="btn peq pri" href="${zap(p.zap,msgPessoa(g,p))}" target="_blank" rel="noopener">Mandar para ${esc(primeiro(p.nome))}</a>`:`<button class="btn peq" data-msg-pessoa="${g.id}|${p.k}">Copiar para ${esc(primeiro(p.nome))}</button>`):'').join('')}${semLider(g).some(k=>!urlPessoa(g,k))?`<button class="btn peq pri" data-gerar-pessoas="${g.id}">Gerar os links das pessoas</button>`:''}${!semLider(g).length?'<span class="sub">Ninguém além do líder neste grupo.</span>':''}</div>
    <div class="acoes">${l?.zap?`<a class="btn peq pri" href="${zap(l.zap,msgLider(g))}" target="_blank" rel="noopener">Mandar link pro líder</a>`:''}${l?`<button class="btn peq" data-msg-lider="${g.id}">Copiar msg pro líder</button>`:''}<a class="btn peq" href="${urlLider(g)}" target="_blank" rel="noopener">Ver link do líder</a><button class="btn peq" data-grupo="${g.id}">Copiar msg do grupo</button><button class="btn peq" data-edit-grupo="${g.id}">Editar</button></div></div>`;
 }
 const STATUS_REL={feita:['Visita feita','c-ok'],entregue:['Entregue','c-ok'],ausente:['Família não estava','c-pend'],remarcar:['Remarcar','c-pend']};
@@ -520,7 +535,8 @@ async function caber(d){
   return d;
 }
 async function syncLinks(filtro){
-  for(const g of S.visitas.filter(filtro)){if(g.token)await setDoc(doc(db,'links',g.token),await caber(linkDoc(g,false))).catch(falhou);if(g.tokenLider)await setDoc(doc(db,'links',g.tokenLider),await caber(linkDoc(g,true))).catch(falhou)}
+  for(const g of S.visitas.filter(filtro)){if(g.token)await setDoc(doc(db,'links',g.token),await caber(linkDoc(g,false))).catch(falhou);if(g.tokenLider)await setDoc(doc(db,'links',g.tokenLider),await caber(linkDoc(g,true))).catch(falhou);
+    for(const k of semLider(g)){const p=pessoa(k),tk=g.tokensPessoa?.[kp(k)];if(p&&tk)await setDoc(doc(db,'links',tk),linkPessoa(g,p)).catch(falhou)}}
 }
 
 // ---------- eventos ----------
@@ -545,6 +561,8 @@ document.addEventListener('click',async e=>{
   if(t.dataset.editFam){abrir('#ef-'+t.dataset.editFam,formFamilia(fam(t.dataset.editFam)));return}
   if(t.dataset.editGrupo){const g=S.visitas.find(x=>x.id===t.dataset.editGrupo);abrir('#eg-'+g.id,formGrupo(g.data,g));return}
   if(t.dataset.relatorio){abrir(`#rel-${t.dataset.relatorio}-${t.dataset.fam}`,formRelatorio(S.visitas.find(v=>v.id===t.dataset.relatorio),t.dataset.fam));return}
+  if(t.dataset.gerarPessoas){const g=S.visitas.find(x=>x.id===t.dataset.gerarPessoas);g.tokensPessoa=tokensDe(g);await updateDoc(doc(db,'visitas',g.id),{tokensPessoa:g.tokensPessoa}).catch(falhou);await syncLinks(x=>x.id===g.id);toast('Links das pessoas prontos.');render();return}
+  if(t.dataset.msgPessoa){const [id,k]=t.dataset.msgPessoa.split('|'),g=S.visitas.find(x=>x.id===id);copiar(msgPessoa(g,pessoa(k)),'Mensagem copiada.');return}
   if(t.dataset.msgLider){copiar(msgLider(S.visitas.find(g=>g.id===t.dataset.msgLider)),'Mensagem do líder copiada.');return}
   if(t.dataset.grupo){copiar(textoGrupo(S.visitas.find(v=>v.id===t.dataset.grupo)),'Mensagem copiada. Cole onde quiser.');return}
   if(t.dataset.aprovar){updateDoc(doc(db,'voluntarios',t.dataset.aprovar),{aprovado:true}).then(()=>toast('Aprovado. Agora ele pode entrar num grupo.')).catch(falhou);return}
@@ -597,6 +615,7 @@ document.addEventListener('submit',async e=>{
       const familias=[...f.querySelectorAll('[name=g-fam]:checked')].map(x=>x.value);
       const g={data:d,tipo:tipoDaData(d),nome:$('#g-nome').value.trim()||'Grupo',lider,membros:[...new Set([lider,...[...f.querySelectorAll('[name=g-membro]:checked')].map(x=>x.value)].filter(Boolean))],familias,
         encontro:$('#g-enc').value.trim(),encontroMapa:$('#g-encmapa').value.trim(),saidaLocal:$('#g-saidaloc')?.value.trim()||'',saidaMapa:$('#g-saidamapa')?.value.trim()||'',saida:$('#g-saida').value,retorno:$('#g-ret').value,token:old?.token||token(),tokenLider:old?.tokenLider||token()};
+      g.tokensPessoa=tokensDe({...g,tokensPessoa:old?.tokensPessoa});
       for(const o of gruposDo(d))if(o.id!==old?.id&&(o.familias||[]).some(id=>familias.includes(id))){const fl=o.familias.filter(id=>!familias.includes(id));await updateDoc(doc(db,'visitas',o.id),{familias:fl});o.familias=fl}
       if(old){await updateDoc(doc(db,'visitas',old.id),g);Object.assign(old,g)}else{const r=await addDoc(collection(db,'visitas'),{...g,relatorios:{},criadoEm:serverTimestamp()});if(!S.visitas.some(x=>x.id===r.id))S.visitas.push({id:r.id,...g,relatorios:{}})}
       await syncLinks(x=>x.data===d);
