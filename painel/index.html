@@ -41,7 +41,7 @@ const tipo=v=>v.tipo==='entrega'?'entrega':'reconhecimento';
 
 // ---------- estado ----------
 const S={user:null,admin:false,tes:false,acesso:{coordenadores:[],tesoureiros:[],equipe:[]},campanha:{familias:27,meta:20000,arrecadado:0,valorFamilia:1000},familias:[],visitas:[],voluntarios:[],doacoes:[],andamento:{}};
-let aba='resumo',editando=false,unsub=[],filtroVol='',momento='compras',soFalta=false,verPend=false,catSel='Brinquedos';
+let aba='resumo',editando=false,unsub=[],filtroVol='',momento='compras',soFalta=false,verPend=false,catSel='Brinquedos',buscaCompras='';
 const plano=(()=>{try{return Object.assign({fpg:3,ppg:4},JSON.parse(localStorage.getItem('ns-plano')||'{}'))}catch{return{fpg:3,ppg:4}}})();
 
 // ---------- utilidades ----------
@@ -440,11 +440,12 @@ function blocoCategoria(n,g){
 }
 function telaCompras(){
   const todos=famsNatal().flatMap(presentes),ok=todos.filter(comprado).length,sem=todos.filter(p=>!p.pede).length,texto=famsNatal().filter(soTexto),vazias=famsNatal().filter(f=>!kidsDe(f).length&&!anotado(f)&&!semCrianca(f));
-  const cats=porCategoria(itens(todos)),sel=cats.some(c=>c[0]===catSel)?catSel:'Tudo';
+  const buscaOk=p=>!buscaCompras||norm(`${p.pede} ${p.quem} ${p.f.nome}`).includes(norm(buscaCompras)),its=itens(todos).filter(buscaOk),cats=porCategoria(its),sel=cats.some(c=>c[0]===catSel)?catSel:'Tudo';
   return `<div class="kpis"><div class="card kpi"><small>Cestas básicas</small><b>${totCestas()}</b><em>soma das famílias</em></div><div class="card kpi"><small>Panetones e chocolates</small><b>${totCestas()} + ${totCestas()}</b><em>mesma quantidade das cestas</em></div><div class="card kpi"><small>Crianças com presente</small><b>${ok} de ${todos.length}</b><div class="barra"><i style="width:${todos.length?ok/todos.length*100:0}%"></i></div></div><div class="card kpi"><small>Sem pedido</small><b>${sem}</b><em>escolher pela idade</em></div><div class="card kpi"><small>Famílias sem lista</small><b>${texto.length+vazias.length}</b><em>ver no fim da página</em></div></div>
    <div class="acoes"><button class="btn pri" data-copiar-compras>Copiar o que falta</button><button class="btn" data-so-falta aria-pressed="${soFalta}">${soFalta?'Mostrar tudo':'Mostrar só o que falta'}</button></div>
+   <label class="f" style="margin:10px 0">Buscar um pedido (ex.: tênis 40)<input id="bc" type="search" value="${esc(buscaCompras)}" placeholder="digite e toque fora ou Enter"></label>
    <p class="sub">Quem pediu mais de uma coisa aparece em cada categoria. Marque só o que comprar.</p>
-   <div class="acoes" role="group" aria-label="Categoria">${[...cats,['Tudo',itens(todos)]].map(([n,g])=>`<button type="button" data-cat="${n}" class="btn peq ${sel===n?'pri':''}" aria-pressed="${sel===n}">${n} (${g.length})</button>`).join('')}</div>
+   <div class="acoes" role="group" aria-label="Categoria">${[...cats,['Tudo',its]].map(([n,g])=>`<button type="button" data-cat="${n}" class="btn peq ${sel===n?'pri':''}" aria-pressed="${sel===n}">${n} (${g.length})</button>`).join('')}</div>
    ${cats.filter(([n])=>sel==='Tudo'||n===sel).map(([n,g])=>blocoCategoria(n,g)).join('')}
    ${texto.length||vazias.length?`<h3 style="margin:22px 0 8px">Famílias sem lista de crianças</h3><p class="sub" style="margin:0 0 8px">Não entram na conta acima. Confira o que está anotado.</p><div class="card">${[...texto,...vazias].map(f=>`<div class="linha"><div class="min"><b>${esc(f.nome)}</b><div class="sub">${esc(anotado(f))||'nada anotado'}</div></div></div>`).join('')}</div>`:''}`;
 }
@@ -648,6 +649,7 @@ document.addEventListener('input',e=>{
   if(e.target.id!=='cv-nome')return;const m=msgConvite(e.target.value.trim());$('#cv-txt').textContent=m;$('#cv-zap').href='https://wa.me/?text='+encodeURIComponent(m)});
 document.addEventListener('change',async e=>{
   if(e.target.id==='pl-fpg'||e.target.id==='pl-ppg'){plano[e.target.id==='pl-fpg'?'fpg':'ppg']=Math.max(1,+e.target.value||1);try{localStorage.setItem('ns-plano',JSON.stringify(plano))}catch{}render();return}
+  if(e.target.id==='bc'){buscaCompras=e.target.value.trim();render();return}
   const ds=e.target.dataset;
   if(ds.natal){const el=e.target;updateDoc(doc(db,'familias',ds.fam),new FieldPath('natal',ds.natal,ds.key),el.checked).catch(err=>{el.checked=!el.checked;falhou(err)});return}
   if(ds.designar&&e.target.value){const fa=fam(e.target.value);salvarAgenda(fa,{data:ds.designar,hora:'10:00',estado:'confirmada'}).then(()=>toast(`${fa.nome} designada para ${dia(ds.designar)}. Ajuste o horário e o grupo.`)).catch(falhou)}
