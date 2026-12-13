@@ -356,7 +356,7 @@ function blocoDia(d){
     ${passou?'':`<label class="f" style="margin-top:12px">Designar família para este sábado<select data-designar="${d}"><option value="">Escolha a família…</option>${livres.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></label>`}</div>
    ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
    ${d===ENTREGA?semGrupoHtml(d):''}
-   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}`}</section>`;
+   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}${d===ENTREGA&&gs.length?' <button class="btn" data-copiar-lideres style="margin-top:12px">Copiar os links de todos os líderes</button>':''}`}</section>`;
 }
 function cardGrupo(g){
   const l=pessoa(g.lider),eq=(g.membros||[]).map(pessoa).filter(Boolean),fs=famsDo(g),passou=g.data<=hoje();
@@ -637,6 +637,7 @@ document.addEventListener('click',async e=>{
   if(t.id==='ff-gps'){if(!navigator.geolocation){toast('Este aparelho não dá a localização.');return}toast('Pegando a localização…');navigator.geolocation.getCurrentPosition(p=>{$('#ff-mapa').value=`https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;toast('Localização da casa salva no campo.')},()=>toast('Não deu para pegar a localização. Libere o acesso no navegador.'),{enableHighAccuracy:true,timeout:15000});return}
   // apagar: pede um segundo toque no mesmo botão
   const apagar=async(fn,msg)=>{if(t.dataset.certeza){await fn().then(()=>{toast(msg);fechar()}).catch(falhou)}else{t.dataset.certeza=1;t.textContent='Toque de novo para confirmar';setTimeout(()=>{delete t.dataset.certeza},4000)}};
+  if(t.dataset.copiarLideres!==undefined){const gs=gruposDo(ENTREGA);copiar(gs.map(g=>`${g.nome} · ${pessoa(g.lider)?.nome||'sem líder'}: ${urlLider(g)}`).join('\n'),`Links dos ${gs.length} líderes copiados.`);return}
   if(t.dataset.delFoto){const [gid,fid]=t.dataset.delFoto.split('|'),g=S.visitas.find(x=>x.id===gid);return apagar(()=>updateDoc(doc(db,'andamento',g.tokenLider),new FieldPath('familias',fid,'foto'),deleteField()),'Foto removida.')}
   if(t.dataset.delVol)return apagar(()=>deleteDoc(doc(db,'voluntarios',t.dataset.delVol)),'Voluntário removido.');
   if(t.dataset.delDoacao)return apagar(()=>deleteDoc(doc(db,'doacoes',t.dataset.delDoacao)),'Lançamento apagado.');
