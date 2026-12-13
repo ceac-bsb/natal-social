@@ -356,7 +356,7 @@ function blocoDia(d){
     ${passou?'':`<label class="f" style="margin-top:12px">Designar família para este sábado<select data-designar="${d}"><option value="">Escolha a família…</option>${livres.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></label>`}</div>
    ${gs.length?`<div class="grade" style="margin-top:14px">${gs.map(cardGrupo).join('')}</div>`:''}
    ${d===ENTREGA?semGrupoHtml(d):''}
-   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}${d===ENTREGA&&gs.length?' <button class="btn" data-copiar-lideres style="margin-top:12px">Copiar os links de todos os líderes</button>':''}`}</section>`;
+   ${passou?'':`<div id="ng-${d}"></div><button class="btn" data-novo-grupo="${d}" style="margin-top:12px">+ Novo grupo neste sábado</button>${d===ENTREGA?' <button class="btn pri" data-grupos-lideres style="margin-top:12px">Criar os grupos dos líderes</button>':''}`}${d===ENTREGA&&gs.length?'<div style="margin-top:12px"><button class="btn pri" data-copiar-lideres>Copiar os links de todos os líderes</button></div>':''}</section>`;
 }
 function cardGrupo(g){
   const l=pessoa(g.lider),eq=(g.membros||[]).map(pessoa).filter(Boolean),fs=famsDo(g),passou=g.data<=hoje();
