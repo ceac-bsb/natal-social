@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F4F4EF">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="painel.css?v=20261217d">
+<link rel="stylesheet" href="painel.css?v=20261217e">
 </head><body>
 <div class="wrap">
   <div class="topo">
@@ -489,7 +489,7 @@ async function imprimirRelatorio(){
    <h2>Gastos</h2>
    <table><thead><tr><th>Data</th><th>Motivo</th><th class="v">Valor</th></tr></thead><tbody>${sai.map(d=>`<tr><td>${dataBR(d.data)}</td><td>${esc(d.quem)}</td><td class="v">${brl2(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total gasto</td><td class="v">${brl2(tS)}</td></tr></tfoot></table>
    <p class="r-nota">Saldo final: ${brl2(tE-tS)}. Relatório gerado em ${dataBR(hoje())} a partir dos lançamentos do painel do Natal Social.</p>
-   <section class="r-fotos"><h2>Fotos do Natal Social</h2><div><img src="fotos/grupo.jpg" alt="Voluntários do Natal Social reunidos">${[...['entrega-1','entrega-2','entrega-3'].map(n=>`fotos/${n}.jpg`),...fotosDoPainel()].map(u=>`<img src="${u}" alt="Natal Social">`).join('')}</div></section>`;
+   <section class="r-fotos"><h2>Algumas fotos do Natal Social</h2><figure class="r-destaque"><img src="fotos/grupo.jpg?v=2" alt="Voluntários do Natal Social reunidos"></figure><div>${[...['entrega-1','entrega-2','entrega-3'].map(n=>`fotos/${n}.jpg`),...fotosDoPainel()].map(u=>`<img src="${u}" alt="Natal Social">`).join('')}</div></section>`;
   await Promise.all([...document.querySelectorAll('#relatorio img')].map(i=>i.decode().catch(()=>{})));
   print();
 }

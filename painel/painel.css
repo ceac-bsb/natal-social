@@ -157,9 +157,10 @@ label.f textarea{min-height:70px;resize:vertical}
   #relatorio tr{break-inside:avoid}
   #relatorio > p.r-nota:last-of-type{margin-top:8mm}
   .r-fotos{break-before:page}.r-fotos h2{margin-top:0!important}
-  .r-fotos div{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
-  .r-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3mm;display:block;break-inside:avoid}
-  .r-fotos img:first-child{grid-column:1/-1;aspect-ratio:16/9;object-position:50% 40%}
+  .r-destaque{margin:0 0 3mm;text-align:center}
+  .r-destaque img{max-width:100%;max-height:120mm;width:auto;height:auto;border-radius:3mm;display:inline-block}
+  .r-fotos div{column-count:3;column-gap:3mm}
+  .r-fotos div img{width:100%;height:auto;margin:0 0 3mm;border-radius:3mm;display:block;break-inside:avoid}
   .etiqueta b{font-size:12pt}.etiqueta strong{font-size:15pt}.etiqueta span{font-size:11pt}
 }
 .pend{margin-top:8px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
