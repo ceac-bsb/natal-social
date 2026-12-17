@@ -152,9 +152,15 @@ label.f textarea{min-height:70px;resize:vertical}
   #relatorio th,#relatorio td{text-align:left;padding:1.6mm 2mm;border-bottom:1px solid #ccc;vertical-align:top}
   #relatorio th{font-size:9pt;border-bottom:1.5px solid #000}
   #relatorio .v{text-align:right;white-space:nowrap}
+  #relatorio tfoot{display:table-row-group}#relatorio thead{display:table-header-group}
   #relatorio tfoot td{font-weight:700;border-top:1.5px solid #000;border-bottom:0}
   #relatorio tr{break-inside:avoid}
-  #relatorio > p.r-nota:last-child{margin-top:8mm}
+  #relatorio > p.r-nota:last-of-type{margin-top:8mm}
+  .r-capa{margin:0 0 6mm}.r-capa img{width:100%;height:85mm;object-fit:cover;object-position:50% 35%;border-radius:3mm;display:block}
+  .r-fotos{break-before:page}.r-fotos h2{margin-top:0!important}
+  .r-fotos div{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  .r-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3mm;display:block;break-inside:avoid}
+  .r-fotos img:first-child{grid-column:1/-1;aspect-ratio:16/9}
   .etiqueta b{font-size:12pt}.etiqueta strong{font-size:15pt}.etiqueta span{font-size:11pt}
 }
 .pend{margin-top:8px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
