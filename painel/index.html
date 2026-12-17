@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F4F4EF">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="painel.css?v=20261217b">
+<link rel="stylesheet" href="painel.css?v=20261217c">
 </head><body>
 <div class="wrap">
   <div class="topo">
@@ -480,14 +480,13 @@ async function imprimirRelatorio(){
   const datas=S.doacoes.map(d=>d.data).filter(Boolean).sort();
   $('#etiquetas').innerHTML='';
   $('#relatorio').innerHTML=`<header><small>CEAC · Natal Social 2026</small><h1>Prestação de contas</h1><p>${datas.length?`Período: ${dataBR(datas[0])} a ${dataBR(datas.at(-1))}`:''}</p></header>
-   <figure class="r-capa"><img src="fotos/grupo.jpg" alt="Voluntários do Natal Social reunidos"></figure>
    <section class="r-resumo"><div><small>Arrecadado</small><b>${brl2(tE)}</b><em>${ent.length} ${ent.length===1?'doação':'doações'}</em></div><div><small>Gasto</small><b>${brl2(tS)}</b><em>${sai.length} ${sai.length===1?'compra':'compras'}</em></div><div><small>Saldo</small><b>${brl2(tE-tS)}</b></div></section>
    <h2>Doações recebidas</h2><p class="r-nota">Os nomes de quem doou foram omitidos. Em ordem de data.</p>
    <table><thead><tr><th>Nº</th><th>Data</th><th class="v">Valor</th></tr></thead><tbody>${ent.map((d,i)=>`<tr><td>${i+1}</td><td>${dataBR(d.data)}</td><td class="v">${brl2(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total arrecadado</td><td class="v">${brl2(tE)}</td></tr></tfoot></table>
    <h2>Gastos</h2>
    <table><thead><tr><th>Data</th><th>Motivo</th><th class="v">Valor</th></tr></thead><tbody>${sai.map(d=>`<tr><td>${dataBR(d.data)}</td><td>${esc(d.quem)}</td><td class="v">${brl2(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total gasto</td><td class="v">${brl2(tS)}</td></tr></tfoot></table>
    <p class="r-nota">Saldo final: ${brl2(tE-tS)}. Relatório gerado em ${dataBR(hoje())} a partir dos lançamentos do painel do Natal Social.</p>
-   <section class="r-fotos"><h2>Fotos das entregas</h2><div>${[1,2,3,4,5].map(n=>`<img src="fotos/entrega-${n}.jpg" alt="Entrega do Natal Social">`).join('')}</div></section>`;
+   <section class="r-fotos"><h2>Fotos do Natal Social</h2><div><img src="fotos/grupo.jpg" alt="Voluntários do Natal Social reunidos">${['meninas-1','entrega-1','entrega-2','meninas-2','entrega-3','entrega-4'].map(n=>`<img src="fotos/${n}.jpg" alt="Entrega do Natal Social">`).join('')}</div></section>`;
   await Promise.all([...document.querySelectorAll('#relatorio img')].map(i=>i.decode().catch(()=>{})));
   print();
 }
