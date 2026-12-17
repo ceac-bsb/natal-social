@@ -133,12 +133,28 @@ label.f textarea{min-height:70px;resize:vertical}
 .levar{margin-top:12px;background:var(--janela-claro);border-radius:12px;padding:12px;overflow-wrap:anywhere}
 .levar ul{margin:6px 0 0;padding-left:20px}
 .levar li{margin:5px 0}
-#etiquetas{display:none}
+#etiquetas,#relatorio{display:none}
 @media print{
   :root,:root:not([data-theme="light"]){--papel:#fff;--tinta:#000}
   .wrap,.toast{display:none}
   #etiquetas{display:grid;grid-template-columns:1fr 1fr;gap:4mm;color:#000}
   .etiqueta{border:1px dashed #000;border-radius:3mm;padding:4mm;break-inside:avoid;display:grid;gap:1mm}
+  #relatorio:not(:empty){display:block;color:#000;font-family:Quicksand,system-ui,sans-serif;font-size:11pt}
+  #relatorio header{border-bottom:2px solid #000;padding-bottom:4mm;margin-bottom:6mm}
+  #relatorio header small{font-size:10pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  #relatorio h1{font-size:22pt;margin:1mm 0}#relatorio header p{margin:0}
+  #relatorio h2{font-size:14pt;margin:8mm 0 2mm}
+  .r-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .r-resumo div{border:1px solid #999;border-radius:3mm;padding:3mm 4mm;display:grid}
+  .r-resumo small{font-size:9pt}.r-resumo b{font-size:15pt}.r-resumo em{font-size:9pt;font-style:normal}
+  .r-nota{font-size:9pt;color:#333;margin:0 0 2mm}
+  #relatorio table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  #relatorio th,#relatorio td{text-align:left;padding:1.6mm 2mm;border-bottom:1px solid #ccc;vertical-align:top}
+  #relatorio th{font-size:9pt;border-bottom:1.5px solid #000}
+  #relatorio .v{text-align:right;white-space:nowrap}
+  #relatorio tfoot td{font-weight:700;border-top:1.5px solid #000;border-bottom:0}
+  #relatorio tr{break-inside:avoid}
+  #relatorio > p.r-nota:last-child{margin-top:8mm}
   .etiqueta b{font-size:12pt}.etiqueta strong{font-size:15pt}.etiqueta span{font-size:11pt}
 }
 .pend{margin-top:8px;font-size:13px;font-weight:600;overflow-wrap:anywhere}

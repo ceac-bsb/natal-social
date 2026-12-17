@@ -19,7 +19,7 @@
   <div id="app"><p class="vazio" style="margin-top:30px">Carregando…</p></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div id="etiquetas"></div>
+<div id="etiquetas"></div><div id="relatorio"></div>
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -314,7 +314,7 @@ function render(){
   }
   if(aba==='doacoes'){
     const gasto=S.doacoes.reduce((a,d)=>a+(d.tipo==='saida'?+d.valor||0:0),0);
-    h+=`<h2>Doações</h2><div class="kpis"><div class="card kpi"><small>Arrecadado</small><b>${brl(arr)}</b><em>${pct}% da meta</em></div><div class="card kpi"><small>Gasto</small><b>${brl(gasto)}</b><em>cestas e brinquedos</em></div><div class="card kpi"><small>Saldo</small><b>${brl(arr-gasto)}</b></div><div class="card kpi"><small>Meta</small><b>${brl(meta)}</b><em>${S.campanha.familias} famílias × ${brl(S.campanha.valorFamilia)}</em></div></div>`;
+    h+=`<h2>Doações</h2><div class="kpis"><div class="card kpi"><small>Arrecadado</small><b>${brl(arr)}</b><em>${pct}% da meta</em></div><div class="card kpi"><small>Gasto</small><b>${brl(gasto)}</b><em>cestas e brinquedos</em></div><div class="card kpi"><small>Saldo</small><b>${brl(arr-gasto)}</b></div><div class="card kpi"><small>Meta</small><b>${brl(meta)}</b><em>${S.campanha.familias} famílias × ${brl(S.campanha.valorFamilia)}</em></div></div><div class="acoes"><button class="btn pri" data-rel-contas>Relatório de prestação de contas (PDF)</button></div><p class="sub">Abre a impressão: escolha "Salvar como PDF". Sai sem o nome dos doadores.</p>`;
     if(S.tes)h+=`<h2>Lançar</h2><form class="card cad" id="f-doacao"><label class="f">Tipo<select id="d-tipo"><option value="entrada">Entrada (doação)</option><option value="saida">Saída (compra)</option></select></label><label class="f">Valor (R$)<input id="d-valor" inputmode="decimal" required></label><label class="f full">Descrição<input id="d-quem" placeholder="ex.: doações do PIX de hoje, compra de 10 cestas" required></label><label class="f">Data<input id="d-data" type="date" value="${hoje()}"></label><div class="full"><button class="btn pri" type="submit">Lançar</button></div></form>
       <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Ajustar a meta</summary><form class="cad" id="f-meta" style="margin-top:12px"><label class="f">Meta (R$)<input id="m-meta" inputmode="numeric" value="${meta}"></label><label class="f">Famílias<input id="m-fam" type="number" min="1" value="${S.campanha.familias}"></label><label class="f">Valor por família (R$)<input id="m-vf" inputmode="numeric" value="${S.campanha.valorFamilia}"></label><div class="full"><button class="btn pri" type="submit">Salvar meta</button></div></form></details>`;
     else h+=`<p class="so-leitura">Só o tesoureiro (Rodrigo Lôbo) lança doações. A meta da página pública atualiza junto.</p>`;
@@ -470,8 +470,27 @@ function telaEntrega(){
      <div class="levar"><b>Levar</b><ul><li>${cestaTxt(f)}</li>${nCestas(f)?`<li>${panTxt(f)}</li><li>${choTxt(f)}</li>`:''}${presentes(f).map(p=>`<li><strong>${esc(p.pede)||'presente (sem pedido)'}</strong> · ${esc(p.quem)}</li>`).join('')}${anotado(f)?`<li>${esc(anotado(f))}</li>`:''}</ul></div>
      <label class="f" style="margin-top:10px">Grupo<select data-grupo-fam="${f.id}" data-dia="${ENTREGA}"><option value="">sem grupo</option>${gs.map(x=>`<option value="${x.id}" ${g?.id===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></label></div>`}).join('')}</div>`;
 }
+// prestação de contas: doações sem o nome de quem doou, por data; gastos com o motivo
+const brl2=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2});
+const dataBR=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+function imprimirRelatorio(){
+  const ord=(a,b)=>(a.data||'').localeCompare(b.data||'')||((a.criadoEm?.seconds||0)-(b.criadoEm?.seconds||0));
+  const ent=S.doacoes.filter(d=>d.tipo==='entrada').sort(ord),sai=S.doacoes.filter(d=>d.tipo==='saida').sort(ord);
+  const tE=ent.reduce((a,d)=>a+(+d.valor||0),0),tS=sai.reduce((a,d)=>a+(+d.valor||0),0);
+  const datas=S.doacoes.map(d=>d.data).filter(Boolean).sort();
+  $('#etiquetas').innerHTML='';
+  $('#relatorio').innerHTML=`<header><small>CEAC · Natal Social 2026</small><h1>Prestação de contas</h1><p>${datas.length?`Período: ${dataBR(datas[0])} a ${dataBR(datas.at(-1))}`:''}</p></header>
+   <section class="r-resumo"><div><small>Arrecadado</small><b>${brl2(tE)}</b><em>${ent.length} ${ent.length===1?'doação':'doações'}</em></div><div><small>Gasto</small><b>${brl2(tS)}</b><em>${sai.length} ${sai.length===1?'compra':'compras'}</em></div><div><small>Saldo</small><b>${brl2(tE-tS)}</b></div></section>
+   <h2>Doações recebidas</h2><p class="r-nota">Os nomes de quem doou foram omitidos. Em ordem de data.</p>
+   <table><thead><tr><th>Nº</th><th>Data</th><th class="v">Valor</th></tr></thead><tbody>${ent.map((d,i)=>`<tr><td>${i+1}</td><td>${dataBR(d.data)}</td><td class="v">${brl2(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total arrecadado</td><td class="v">${brl2(tE)}</td></tr></tfoot></table>
+   <h2>Gastos</h2>
+   <table><thead><tr><th>Data</th><th>Motivo</th><th class="v">Valor</th></tr></thead><tbody>${sai.map(d=>`<tr><td>${dataBR(d.data)}</td><td>${esc(d.quem)}</td><td class="v">${brl2(d.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total gasto</td><td class="v">${brl2(tS)}</td></tr></tfoot></table>
+   <p class="r-nota">Saldo final: ${brl2(tE-tS)}. Relatório gerado em ${dataBR(hoje())} a partir dos lançamentos do painel do Natal Social.</p>`;
+  print();
+}
 function imprimirEtiquetas(){
   const et=famsNatal().flatMap(f=>[{f,t:cestaTxt(f),s:f.resp},...(nCestas(f)?[{f,t:panTxt(f)+' + '+choTxt(f),s:f.resp}]:[]),...presentes(f).map(p=>({f,t:p.quem,s:p.pede||'presente'}))]);
+  $('#relatorio').innerHTML='';
   $('#etiquetas').innerHTML=et.map(e=>`<div class="etiqueta"><b>${esc(e.f.nome)}</b><strong>${esc(e.t)}</strong><span>${esc(e.s)}</span></div>`).join('');
   print();
 }
@@ -610,6 +629,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.soFalta!==undefined){soFalta=!soFalta;render();return}
   if(t.dataset.copiarCompras!==undefined){copiar(listaCompras(),'Lista copiada.');return}
   if(t.dataset.etiquetas!==undefined){imprimirEtiquetas();return}
+  if(t.dataset.relContas!==undefined){imprimirRelatorio();return}
   if(t.dataset.filtroVol!==undefined){filtroVol=t.dataset.filtroVol;render();return}
   if(t.dataset.acao==='fechar'){fechar();return}
   if(t.dataset.novoGrupo){abrir('#ng-'+t.dataset.novoGrupo,formGrupo(t.dataset.novoGrupo));return}
